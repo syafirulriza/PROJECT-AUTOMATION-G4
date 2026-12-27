@@ -2,7 +2,7 @@
 
 Run from any folder:  python kr16_kinematics.py      (needs numpy)
 
-1. Full-size KUKA KR16-2: DH forward kinematics and closed-form inverse kinematics.
+1. Full-size KUKA KR16: DH forward kinematics and closed-form inverse kinematics.
 2. Scaled robot in the CoppeliaSim scene: DH forward kinematics checked against
    the tool positions recorded in data/joint_log.csv.
 """
@@ -13,7 +13,7 @@ import numpy as np
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
-# KR16-2 dimensions in metres (from robot/kr16_2.urdf)
+# KR16 dimensions in metres (from robot/kr16_2.urdf)
 D1, A1, A2, A3, D4, D6 = 0.675, 0.260, 0.680, -0.035, 0.670, 0.158
 
 
@@ -27,7 +27,7 @@ def dh(theta, d, a, alpha):
 
 
 def forward(q):
-    """KR16-2 flange pose from the KUKA axis angles A1..A6 (radians)."""
+    """KR16 flange pose from the KUKA axis angles A1..A6 (radians)."""
     h = np.pi / 2
     rows = [(-q[0], D1, A1, -h), (q[1], 0, A2, 0), (q[2] - h, 0, A3, -h),
             (-q[3], D4, 0, h), (q[4], 0, 0, -h), (np.pi - q[5], D6, 0, 0)]
@@ -72,7 +72,7 @@ if __name__ == "__main__":
     np.set_printoptions(precision=4, suppress=True)
     q = np.radians([30, -60, 90, 0, 60, 0])
     T = forward(q)
-    print("KR16-2 worked example, A1..A6 =", np.degrees(q))
+    print("KR16 worked example, A1..A6 =", np.degrees(q))
     print("Flange pose:\n", T)
     print("Inverse kinematics gives", np.degrees(inverse(T)))
 
