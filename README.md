@@ -34,7 +34,7 @@ A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colo
 |---|---|
 | [`simulation/`](simulation/) | CoppeliaSim scene (zip) and its four Lua scripts |
 | [`kinematics/`](kinematics/) | Python script for the DH, forward and inverse kinematics calculations |
-| [`data/`](data/) | 64-helmet test results, joint log, cycle times and scene DH table from the simulation |
+| [`data/`](data/) | 64-helmet test results, FK/IK pose errors, joint log, cycle times and scene DH table from the simulation |
 | [`robot/`](robot/) | KR16 URDF and STL parts |
 | [`images/`](images/), [`videos/`](videos/) | Figures and demonstration video |
 | [`index.html`](index.html), [`viewer/`](viewer/) | Project website: 3D replay of the recorded motion, exploded view and joint control |
@@ -232,6 +232,24 @@ To repeat these calculations, install NumPy and run:
 ```
 python kinematics/kr16_kinematics.py
 ```
+
+### Errors at the pick and place poses
+
+Two further simulation runs were logged at full precision. The tool pose was checked at 46 poses, 23 picks and 23 places, against the poses programmed in the scene. The table shows the largest error at each pose.
+
+| Pose | Checks | FK position error | FK orientation error |
+|---|---:|---:|---:|
+| Pick point | 23 | 0.00004 mm | 0.0000001° |
+| White pail | 5 | 0.00004 mm | 0.0000001° |
+| Blue pail | 9 | 0.00008 mm | 0.000004° |
+| Yellow pail | 9 | 0.0001 mm | 0.000009° |
+
+The inverse kinematics was also solved separately from CoppeliaSim, using a numerical method on the DH table in section 4.2. The joint angles agreed with CoppeliaSim within 0.00003°. Results for every pose are in [`data/pose_errors.csv`](data/pose_errors.csv).
+
+- These errors are smaller than the 0.002 mm in section 5 because the joint log used there is rounded to four decimal places.
+- The DH and tool frames were aligned once at the start position, then left unchanged for all 46 poses.
+- While moving, the tool trails its moving target by up to 26 mm, which is one 0.05 s simulation step. It has caught up at every pick and place.
+- The results show that the calculations agree with the simulation. They do not include the calibration error, gear play or arm bending of a real robot.
 
 ## 7. Simulation
 
