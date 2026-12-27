@@ -4,7 +4,7 @@
 
 A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colour into three pails. The cell was built and simulated in CoppeliaSim.
 
-[**Open the interactive 3D viewer**](https://syafirulriza.github.io/PROJECT-AUTOMATION-G4/)
+[**Open the project website**](https://syafirulriza.github.io/PROJECT-AUTOMATION-G4/): 3D animation, exploded view of the arm and manual joint control
 
 ![Safety helmet sorting cell in CoppeliaSim](images/cell_overview.jpg)
 
@@ -37,7 +37,7 @@ A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colo
 | [`data/`](data/) | 64-helmet test results, joint log, cycle times and scene DH table from the simulation |
 | [`robot/`](robot/) | KR16-2 URDF and STL parts |
 | [`images/`](images/), [`videos/`](videos/) | Figures and demonstration video |
-| [`index.html`](index.html), [`viewer/`](viewer/) | Interactive 3D viewer that replays the recorded motion |
+| [`index.html`](index.html), [`viewer/`](viewer/) | Project website: 3D replay of the recorded motion, exploded view and joint control |
 
 ---
 

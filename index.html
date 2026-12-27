@@ -3,112 +3,321 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Safety Helmet Sorting Cell: 3D viewer</title>
+<title>Helmet sorting robot</title>
+<meta name="description" content="Interactive 3D model of a KUKA KR16 robot arm sorting safety helmets by colour, with an exploded view, manual joint control and test results.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-  :root { --bg:#dfe4e8; --panel:#ffffffee; --ink:#16202a; --mute:#5b6773; --line:#cfd6dc; --accent:#d9480f; }
-  * { box-sizing:border-box; }
-  html, body { height:100%; } body { margin:0; font:14px/1.45 "Segoe UI",system-ui,sans-serif; color:var(--ink); background:var(--bg); overflow:hidden; }
-  canvas { display:block; position:fixed; inset:0; }
-  .panel { position:absolute; background:var(--panel); border:1px solid var(--line); border-radius:6px; }
-  #info { top:16px; left:16px; padding:14px 16px; width:250px; }
-  h1 { font-size:17px; line-height:1.25; margin:0 0 10px; }
-  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
-  td { padding:3px 0; border-top:1px solid var(--line); } td:last-child { text-align:right; }
-  #info a { display:inline-block; margin-top:10px; color:var(--accent); }
-  #bar { left:16px; right:16px; bottom:16px; padding:10px 14px; display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; }
-  button, select { font:inherit; color:inherit; background:#fff; border:1px solid var(--line); border-radius:4px; padding:6px 12px; min-height:36px; cursor:pointer; }
-  button:hover, select:hover { border-color:var(--mute); }
-  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  #play { min-width:74px; } #seek { flex:1 1 160px; accent-color:var(--accent); }
-  #time { min-width:62px; font-variant-numeric:tabular-nums; color:var(--mute); }
-  #msg { inset:0; margin:auto; width:max-content; max-width:80vw; height:max-content; padding:14px 18px; }
-  @media (max-width:640px) { #info { width:auto; right:16px; padding:10px 12px; } #info table, #info a { display:none; } h1 { margin:0; font-size:15px; } }
+:root{color-scheme:light;--teal:#0c3f45;--deep:#082f34;--lift:#175961;--pale:#cfe3e3;--orange:#f26b1d;--ink:#10282b;--mute:#4c6467;--line:#d3dedf;--yellow:#f5d000;--blue:#1f4be0}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,3.6vw,52px)}h2{font-size:clamp(32px,3.6vw,46px);margin-bottom:.35em}h3{font-size:25px;margin-bottom:.3em}
+p{margin:0 0 1em;max-width:66ch}img,video{max-width:100%;display:block}a{color:inherit;text-underline-offset:3px}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}.light :focus-visible{outline-color:var(--orange)}
+[hidden]{display:none!important}
+.band{padding:clamp(44px,6vw,88px) max(5vw,18px)}.wrap{max-width:1240px;margin:auto}
+/* stage */
+.stage{background:var(--teal);color:#fff;min-height:100svh;display:flex;flex-direction:column}
+nav{display:flex;flex-wrap:wrap;gap:4px 26px;align-items:center;padding:12px max(2.5vw,18px);border-bottom:1px solid var(--lift)}
+nav b{font:700 22px "Barlow Condensed",sans-serif;margin-right:auto}nav a{text-decoration:none;padding:8px 0}nav a:hover{text-decoration:underline}
+.split{flex:1;display:grid;grid-template-columns:minmax(330px,390px) minmax(0,1fr)}
+.side{padding:clamp(18px,2.4vw,34px) 0 24px max(2.5vw,18px);display:flex;flex-direction:column;gap:18px}
+.side p{color:var(--pale);margin:0}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--deep);border-radius:8px;padding:4px}
+.tabs button{border:0;background:none;border-radius:6px;min-height:44px;padding:4px 6px;font-weight:600;font-size:16px;line-height:1.15;color:var(--pale)}
+.tabs button:hover{color:#fff}.tabs [aria-selected=true]{background:var(--orange);color:#1c0b00}.tabs [aria-selected=true]:hover{color:#1c0b00}
+.view{position:relative;min-height:420px;overflow:hidden}
+.view canvas{position:absolute;inset:0;touch-action:pan-y!important;cursor:grab}.view canvas:active{cursor:grabbing}@media(min-width:901px){.view canvas{-webkit-mask:linear-gradient(90deg,transparent,#000 90px);mask:linear-gradient(90deg,transparent,#000 90px)}}
+.btn{border:1px solid #4d858b;background:var(--teal);color:#fff;border-radius:6px;min-height:44px;padding:6px 14px;font-weight:500}.btn:hover{background:var(--lift)}
+.btn[aria-pressed=true]{background:#fff;color:var(--ink);border-color:#fff}.main{background:var(--orange);border-color:var(--orange);color:#1c0b00;font-weight:600;min-width:92px}.main:hover{background:#ff8238}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select.btn{padding-right:8px}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--orange);cursor:pointer}
+#cam{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:8px}#cam .btn{width:44px;padding:0;font-size:22px;line-height:1}
+#msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;color:var(--pale);background:var(--teal);gap:12px}#msg progress{width:220px;accent-color:var(--orange);justify-self:center}
+#hint{position:absolute;left:16px;bottom:12px;color:var(--pale);font-size:15px;pointer-events:none}
+.now{display:flex;gap:12px;align-items:center;font:600 25px/1.15 "Barlow Condensed",sans-serif;min-height:58px}.dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #fff}
+#track{display:flex;height:16px;border-radius:4px;overflow:hidden;gap:2px}#track i{display:block}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px;font-variant-numeric:tabular-nums;margin:0}.nums dt{font-size:14px;color:var(--pale)}.nums dd{margin:0;font-size:19px;font-weight:600}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin:0;padding:0;list-style:none}
+#list button{width:100%;display:flex;gap:9px;align-items:center;text-align:left;border:0;background:none;color:#fff;min-height:44px;padding:3px 6px;border-radius:6px;line-height:1.15;font-size:16px}#list button:hover{background:var(--lift)}#list [aria-pressed=true]{background:#fff;color:var(--ink)}
+.n{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--orange);color:#1c0b00;font-weight:600;font-size:14px}
+#part{background:var(--deep);border-radius:8px;padding:14px 16px;min-height:132px}#part p{font-size:16px}
+#tags{position:absolute;inset:0;pointer-events:none}#tags svg{position:absolute;inset:0;width:100%;height:100%}#tags line{stroke:#fff;stroke-opacity:.55}#tags circle{fill:#fff}
+#tags button{position:absolute;left:0;top:0;pointer-events:auto;display:flex;gap:7px;align-items:center;white-space:nowrap;border:0;border-radius:15px;background:#fff;color:var(--ink);padding:2px 11px 2px 2px;font-size:15px;font-weight:500;height:30px}#tags button:hover,#tags .on{background:var(--yellow)}
+#tags.small button{padding:2px}#tags.small span:last-child{display:none}#tags.small line,#tags.small circle{display:none}
+.joint{display:grid;grid-template-columns:62px 1fr 56px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}.joint output{text-align:right}
+/* sections */
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:28px 0 40px}.big b{display:block;font:700 clamp(50px,7.4vw,104px)/.95 "Barlow Condensed",sans-serif;color:#c94c06}.big span{color:var(--mute)}
+.bars{display:grid;gap:12px;margin:18px 0 26px}.bar{display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:center}.bar div{height:46px;border-radius:4px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,60px);align-items:start}
+.steps{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:26px}.steps li{display:flex;flex-direction:column}.steps img{aspect-ratio:16/10;object-fit:cover;width:100%;border-radius:6px;margin-bottom:16px}.steps p{font-size:16px}.steps button{margin-top:auto;align-self:start}
+.teal{background:var(--teal);color:#fff}.teal p{color:var(--pale)}
+.axis{display:grid;grid-template-columns:44px minmax(0,1fr) 118px;gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--lift)}.axis b{font:700 26px "Barlow Condensed",sans-serif}.axis small{font-size:15px;color:var(--pale);display:block}.axis output{text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
+.rng{height:10px;background:var(--deep);border-radius:5px;position:relative;margin-top:5px}.rng i{position:absolute;top:0;bottom:0;background:var(--orange);border-radius:5px}
+.files{list-style:none;margin:0;padding:0}.files li{border-top:1px solid var(--line)}.files a{display:flex;justify-content:space-between;gap:16px;padding:13px 0;text-decoration:none;font-weight:600}.files a:hover{color:#b84300}.files span{font-weight:400;color:var(--mute);text-align:right}
+.light .btn{background:#fff;color:var(--ink);border-color:#8ba3a5}.light .btn:hover{background:#eaf1f1}
+ul.plain{padding-left:1.1em;margin:0}ul.plain li{margin-bottom:.5em}
+footer{background:var(--deep);color:var(--pale);padding:28px max(5vw,18px);font-size:16px}
+@media(max-width:900px){.split{display:flex;flex-direction:column}.side{display:contents}.side>*{margin:0 18px;order:3}.side>.head{order:1;margin-top:20px;margin-bottom:14px}.side>.tabs{order:1}.view{order:2;height:62svh;min-height:380px;margin:0}.side>.pane{margin-top:16px;margin-bottom:26px}.stage{min-height:0}.steps{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media(max-width:560px){nav a{font-size:15px}nav{column-gap:13px}nav b{width:100%}.big{grid-template-columns:1fr;gap:18px}.big b{font-size:72px}.steps{grid-template-columns:1fr}.bar{grid-template-columns:84px 1fr;gap:8px}.axis{grid-template-columns:34px minmax(0,1fr) 104px;gap:10px}#hint{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.pane{display:flex;flex-direction:column;gap:16px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<section id="info" class="panel">
-  <h1>Safety Helmet Sorting Cell</h1>
-  <table id="joints"></table>
-  <a href="README.md" id="repo">Read the project report</a>
-</section>
-<div id="bar" class="panel">
-  <button id="play">Pause</button>
-  <input id="seek" type="range" min="0" value="0" step="0.1" aria-label="Animation position">
-  <span id="time"></span>
-  <label>Speed <select id="speed"><option>0.5</option><option>1</option><option selected>2</option><option>4</option></select></label>
-  <label>View <select id="view"><option value="cell">Cell</option><option value="top">Top</option><option value="front">Front</option><option value="pick">Pick point</option></select></label>
-</div>
-<div id="msg" class="panel" role="status">Loading the robot model…</div>
+<header class="stage" id="top">
+  <nav><b>KR16 helmet sorting cell</b><a href="#results">Results</a><a href="#cycle">How it works</a><a href="#robot">Robot</a><a href="#files">Files</a><a href="https://github.com/syafirulriza/PROJECT-AUTOMATION-G4#readme">Full report</a></nav>
+  <div class="split">
+    <div class="side">
+      <div class="head"><h1>A robot arm that sorts safety helmets by colour</h1></div>
+      <div class="tabs" role="tablist" aria-label="3D model">
+        <button role="tab" id="tab-watch" aria-controls="pane-watch" aria-selected="true">Watch it sort</button>
+        <button role="tab" id="tab-parts" aria-controls="pane-parts" aria-selected="false" tabindex="-1">Exploded view</button>
+        <button role="tab" id="tab-drive" aria-controls="pane-drive" aria-selected="false" tabindex="-1">Drive the arm</button>
+      </div>
+      <section class="pane" id="pane-watch" role="tabpanel" aria-labelledby="tab-watch">
+        <p>Motion recorded from the CoppeliaSim simulation: four helmets, one after another.</p>
+        <div class="now"><i class="dot" id="dot"></i><span id="phase"></span></div>
+        <div><div id="track" aria-hidden="true"></div><input id="seek" type="range" min="0" step="0.1" value="0" aria-label="Position in the recording"></div>
+        <div class="row"><button class="btn main" id="play">Pause</button>
+          <select class="btn" id="speed" aria-label="Playback speed"><option value="0.5">0.5× speed</option><option value="1">1× speed</option><option value="2" selected>2× speed</option><option value="4">4× speed</option></select>
+          <select class="btn" id="cams" aria-label="Camera"><option value="cell">Whole cell</option><option value="top">From above</option><option value="front">Front</option><option value="pick">Pick point</option><option value="ride">Follow the cup</option></select>
+          <button class="btn" id="path" aria-pressed="false">Tool path</button></div>
+        <dl class="nums" id="angles"></dl>
+      </section>
+      <section class="pane" id="pane-parts" role="tabpanel" aria-labelledby="tab-parts" hidden>
+        <label>Pull the arm apart<input id="amount" type="range" min="0" max="100" value="100"></label>
+        <div id="part" aria-live="polite"></div>
+        <ul id="list"></ul>
+      </section>
+      <section class="pane" id="pane-drive" role="tabpanel" aria-labelledby="tab-drive" hidden>
+        <p>Move each joint and see where the vacuum cup goes. This is forward kinematics, live.</p>
+        <div id="sliders"></div>
+        <div class="row" id="presets"></div>
+        <dl class="nums" id="cup"></dl>
+        <p>Measured from the base axis and the floor. Angles are the scene model's own, and nothing stops the arm passing through objects here.</p>
+      </section>
+    </div>
+    <div class="view" id="view">
+      <div id="tags" hidden><svg aria-hidden="true"></svg></div>
+      <div id="cam"><button class="btn" id="in" aria-label="Zoom in">+</button><button class="btn" id="out" aria-label="Zoom out">−</button><button class="btn" id="home" aria-label="Reset the view" title="Reset the view">⟲</button></div>
+      <div id="hint">Drag to turn the model</div>
+      <div id="msg" role="status"><span id="msgt">Loading the 3D model…</span><progress id="prog" max="1" value="0" aria-label="Loading"></progress></div>
+    </div>
+  </div>
+</header>
+
+<main class="light">
+<section class="band" id="results"><div class="wrap">
+  <h2>Every helmet reached the right pail</h2>
+  <p>The simulation was run four times for 300 seconds each. Helmet colours were random.</p>
+  <div class="big"><div><b>64 / 64</b><span>helmets sorted correctly</span></div><div><b>16.8 s</b><span>average time per helmet</span></div><div><b>215</b><span>helmets per hour, estimated</span></div></div>
+  <div class="two">
+    <div><h3>The farther the pail, the longer the cycle</h3><div class="bars" id="bars"></div></div>
+    <div><h3>What the 100% does not prove</h3>
+      <ul class="plain"><li>The program attaches the helmet to the cup, so suction loss and slipping cannot happen.</li><li>Colour is read directly from the object, with no camera or lighting errors.</li><li>All 64 helmets passed through their pail when lowered. The programmed resting point is too low and needs correcting.</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band teal" id="cycle"><div class="wrap">
+  <h2>One cycle, four moves</h2>
+  <p>The belt stops for each pick and restarts as soon as the helmet leaves the sensor. The robot sets the pace, not the conveyor.</p>
+  <ol class="steps" id="steps"></ol>
+</div></section>
+
+<section class="band"><div class="wrap two" style="align-items:center">
+  <video controls preload="none" poster="images/cell_overview.jpg" src="videos/helmet_sorting_demo.mp4" style="width:100%;border-radius:6px"></video>
+  <div><h2>The original simulation</h2><p>This is the cell as built in CoppeliaSim, with its moulding machine, safety fence, signal tower and warning signs. The 3D model on this page replays the joint angles logged from that scene.</p></div>
+</div></section>
+
+<section class="band teal" id="robot"><div class="wrap two">
+  <div><h2>Six axes reach any pose</h2><p>The KUKA KR16-2 is an articulated arm. A1 to A3 place the wrist, and A4 to A6 turn the tool. It carries 16 kg and reaches about 1.61 m. The simulated arm is a scaled model, about 63% of full size, and does not enforce these limits.</p><button class="btn main" id="goparts">See the parts in 3D</button></div>
+  <div id="axes"></div>
+</div></section>
+
+<section class="band" id="files"><div class="wrap two">
+  <div><h2>Take the project further</h2><p>Open the scene in CoppeliaSim 4.10, read the scripts, or repeat the kinematics in Python. The full report covers the DH parameters, forward and inverse kinematics, and discussion.</p></div>
+  <ul class="files" id="dl"></ul>
+</div></section>
+</main>
+<footer><div class="wrap">KKMM4833 Manufacturing Automation. Student project, not affiliated with KUKA. Built with help from Claude AI; model credits are in the full report.</div></footer>
+
+<script>
+const fail=t=>{const m=document.getElementById('msg');if(m){m.hidden=false;document.getElementById('msgt').textContent=t;document.getElementById('prog').hidden=true}};
+addEventListener('error',e=>{if(e.target.tagName==='SCRIPT')fail('The 3D library could not load. Check the internet connection, then reload.')},true);
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-const $ = id => document.getElementById(id);
-async function main() {
-  const [scene0, bin] = await Promise.all([fetch('viewer/scene.json').then(r => r.json()), fetch('viewer/robot.bin').then(r => r.arrayBuffer())]);
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true;
-  document.body.prepend(renderer.domElement);
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe4e8);
-  const cam = new THREE.PerspectiveCamera(42, 1, .02, 40); cam.up.set(0, 0, 1);
-  const ctl = new OrbitControls(cam, renderer.domElement); ctl.maxDistance = 8; ctl.minDistance = .3;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a939b, 1.9));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-1.6, -2, 4); sun.target.position.set(-.8, 0, 0); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .01;
-  scene.add(sun, sun.target);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2), new THREE.MeshLambertMaterial({ color: 0x7d8890 })); floor.position.set(-.85, .25, -.255); floor.receiveShadow = true; scene.add(floor);
-  // Vertices are stored in world coordinates at zero joint angles, so each link
-  // only needs the accumulated rotations about the joint axes in front of it.
-  const links = Array.from({ length: 7 }, () => { const g = new THREE.Group(); g.matrixAutoUpdate = false; scene.add(g); return g; });
-  let helmetGeo; const orange = new THREE.Color(0xf26b1d);
-  for (const p of scene0.parts) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin, p.off, p.nv), 3));
-    g.setIndex(new THREE.BufferAttribute(new Uint32Array(bin, p.off + 4 * p.nv, p.ni), 1));
-    if (p.kind === 'helmet') { g.computeVertexNormals(); helmetGeo = g; continue; }
-    const c = new THREE.Color().setRGB(...p.color, THREE.SRGBColorSpace);
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: p.link && p.color[0] === 1 ? orange : c, roughness: .6, flatShading: true, side: THREE.DoubleSide }));
-    m.castShadow = m.receiveShadow = true; links[p.link].add(m);
-  }
-  const mats = { '001': 0x1740d8, '110': 0xf5d000, '111': 0xffffff };
-  for (const k in mats) mats[k] = new THREE.MeshStandardMaterial({ color: mats[k], roughness: .4, side: THREE.DoubleSide });
-  const helmets = new Map();
-  const { frames, dt, axes } = scene0, end = (frames.length - 1) * dt;
-  const A = axes.map(a => ({ p: new THREE.Vector3(...a.p), z: new THREE.Vector3(...a.z) }));
-  const cells = [1, 2, 3, 4, 5, 6].map(i => { const r = $('joints').insertRow(); r.insertCell().textContent = 'Joint ' + i; return r.insertCell(); });
-  const M = new THREE.Matrix4(), R = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
-  function pose(t) {
-    const i = Math.min(Math.floor(t / dt), frames.length - 2), f = t / dt - i, [q0, h0] = frames[i], [q1, h1] = frames[i + 1];
-    M.identity();
-    A.forEach((a, k) => {
-      const q = q0[k] + (q1[k] - q0[k]) * f; cells[k].textContent = (q * 180 / Math.PI).toFixed(1) + '°';
-      M.multiply(R.makeTranslation(a.p.x, a.p.y, a.p.z)).multiply(R.makeRotationAxis(a.z, q)).multiply(R.makeTranslation(-a.p.x, -a.p.y, -a.p.z));
-      links[k + 1].matrix.copy(M); links[k + 1].matrixWorldNeedsUpdate = true;
-    });
-    helmets.forEach(m => m.visible = false);
-    for (const [id, col, x, y, z, a, b, c, d] of h0) {
-      let m = helmets.get(id); if (!m) { m = new THREE.Mesh(helmetGeo, mats[col]); m.castShadow = true; helmets.set(id, m); scene.add(m); }
-      const n = h1.find(h => h[0] === id); va.set(x, y, z); qa.set(a, b, c, d);
-      if (n) { va.lerp(vb.set(n[2], n[3], n[4]), f); qa.slerp(qb.set(n[5], n[6], n[7], n[8]), f); }
-      m.visible = true; m.quaternion.copy(qa); m.position.set(0, 0, .025).applyQuaternion(qa).add(va);
-    }
-  }
-  const views = { cell: [[.7, -2.3, 1.5], [-.75, .1, .2]], top: [[-.85, .1, 3.4], [-.85, .101, 0]], front: [[-.75, -2.7, .6], [-.75, 0, .25]], pick: [[-1.6, -.7, .9], [-.75, .1, .3]] };
-  const setView = k => { cam.position.set(...views[k][0]); ctl.target.set(...views[k][1]); ctl.update(); };
-  const resize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 64 : 42; cam.updateProjectionMatrix(); };
-  new ResizeObserver(resize).observe(document.documentElement); addEventListener('resize', resize); resize(); setView('cell');
-  let t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = performance.now();
-  const label = () => $('play').textContent = playing ? 'Pause' : 'Play'; label();
-  $('seek').max = end; $('play').onclick = () => { playing = !playing; label(); };
-  $('seek').oninput = e => { t = +e.target.value; playing = false; label(); }; $('view').onchange = e => setView(e.target.value);
-  if (location.hostname.endsWith('.github.io')) $('repo').href = `https://github.com/${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}`;
-  $('msg').remove();
-  renderer.setAnimationLoop(now => {
-    if (playing) { t = (t + Math.min(now - last, 100) / 1000 * +$('speed').value) % end; $('seek').value = t; }
-    last = now; pose(t); $('time').textContent = t.toFixed(1) + ' s'; ctl.update(); renderer.render(scene, cam);
-  });
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const $=id=>document.getElementById(id), still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HEX={white:'#ffffff',blue:'#1f4be0',yellow:'#f5d000'}, V=(...a)=>new THREE.Vector3(...a);
+// ---------- content
+const REPO='https://github.com/syafirulriza/PROJECT-AUTOMATION-G4/';
+// pick, release, placed, next pick: simulation seconds from data/cycles.csv, cycles 2 to 5
+const CYC=[['white',48.5,53.7,57.4,64.25],['white',64.25,69.45,73.15,80],['blue',80,85.75,89.45,96.95],['yellow',96.95,103.1,106.8,114.75]];
+// parts: mesh numbers in scene.json; shift: extra movement when exploded
+const PARTS=[
+ {n:'Base',m:[0],s:[0,0,0],d:'Bolted to the floor. It carries the whole arm and stays still.'},
+ {n:'Rotating column',m:[188],s:[0,0,0],d:'Turns the whole arm about the vertical axis A1.'},
+ {n:'A1 motor',m:[189],s:[0,.2,.2],d:'Stands on the A1 axis and turns the column.'},
+ {n:'A2 motor',m:[190],s:[.3,0,0],d:'Sits on the A2 axis and swings the lower arm forward and back.'},
+ {n:'Lower arm',m:[191],s:[0,0,0],d:'Links the column to the upper arm. It moves with A2.'},
+ {n:'A3 motor',m:[192],s:[.42,0,0],d:'Sits on the A3 axis and raises or lowers the upper arm.'},
+ {n:'Upper arm',m:[193],s:[0,0,0],d:'Moves with A3 and holds the three wrist motors at its back end.'},
+ {n:'Wrist motors',m:[194,195,196],s:[0,.17,.03],fan:[0,.045,0],d:'Three motors for A4, A5 and A6. Mounting them at the back helps balance the arm.'},
+ {n:'Forearm',m:[197],s:[0,0,0],d:'Rolls about its own length on A4.'},
+ {n:'Wrist',m:[198],s:[0,0,0],d:'Bends on A5 to tilt the tool.'},
+ {n:'Vacuum cup',m:[199,200,201,202,203],s:[0,0,0],d:'Turns with the flange on A6 and holds the helmet. In the simulation, the program attaches the helmet instead of modelling suction.'}];
+// movement of each link away from the one before it, metres
+const GAP=[[0,0,.2],[-.17,0,.12],[.17,0,.17],[0,-.17,-.03],[0,-.15,-.026],[0,-.11,-.052]];
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+for(const [c,s,n] of [['White',15.7,20],['Blue',16.9,26],['Yellow',17.8,18]]){const b=el('div',{},el('span',{textContent:s+' s'}),el('span',{textContent:n+' of '+n}));b.style.cssText=`width:${s/17.8*100}%;background:${HEX[c.toLowerCase()]};color:${c==='Blue'?'#fff':'#10282b'};${c==='White'?'box-shadow:inset 0 0 0 2px #8ba3a5':''}`;$('bars').append(el('div',{className:'bar'},el('span',{textContent:c+' pail'}),b))}
+for(const [h,p,img,t] of [['Pick','A sensor stops the belt. The cup comes down and takes the helmet.','images/pick.jpg',63],['Carry','The arm lifts clear of the conveyor and moves above the matching pail.','images/top_view.jpg',80.2],['Lower','The arm waits above the rim for 3.7 s while the helmet goes down.','images/place.jpg',103.1],['Return','The arm goes home. The next helmet is already in position.','images/front_view.jpg',106.8]]){
+  $('steps').append(el('li',{},el('img',{src:img,alt:'',loading:'lazy'}),el('h3',{textContent:h}),el('p',{textContent:p}),el('button',{className:'btn',textContent:'Show in 3D',ariaLabel:'Show in 3D: '+h,onclick:()=>jump(t)})))}
+for(const [a,d,lo,hi] of [['A1','Turns the arm about the base',-185,185],['A2','Swings the lower arm',-155,35],['A3','Swings the upper arm',-130,154],['A4','Rolls the forearm',-350,350],['A5','Bends the wrist',-130,130],['A6','Turns the flange',-350,350]]){
+  const i=el('i');i.style.cssText=`left:${(lo+350)/7}%;width:${(hi-lo)/7}%`;$('axes').append(el('div',{className:'axis'},el('b',{textContent:a}),el('div',{},el('small',{textContent:d}),el('div',{className:'rng'},i)),el('output',{textContent:lo===-hi?`±${hi}°`:`−${-lo}° to +${hi}°`})))}
+for(const [n,d,u] of [['CoppeliaSim scene','zip, 8.5 MB','simulation/Helmet_Sorting_KR16.zip'],['Kinematics script','Python','blob/main/kinematics/kr16_kinematics.py'],['Robot and conveyor scripts','Lua','tree/main/simulation/scripts'],['64-helmet test results','CSV','data/sorting_test_64.csv'],['Robot model','URDF and STL','tree/main/robot'],['Full report','on GitHub','#readme']]) $('dl').append(el('li',{},el('a',{href:/^(blob|tree|#)/.test(u)?REPO+u:u},n,el('span',{textContent:d}))));
+
+let jump=()=>{};
+async function load(){
+  if(location.protocol==='file:'){ // opened by double-click: browsers block fetch, so use the bundled copy
+    await new Promise((ok,no)=>document.head.append(el('script',{src:'viewer/offline.js',onload:ok,onerror:no})));
+    const s=atob(window.CELL.bin),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return [window.CELL.scene,u.buffer]}
+  const get=async u=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);return r};
+  const js=get('viewer/scene.json').then(r=>r.json()), r=await get('viewer/robot.bin'), rd=r.body.getReader(), out=new Uint8Array(3151776);let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;out.set(value,n);n+=value.length;$('prog').value=n/out.length}
+  return [await js,out.buffer]}
+// Smooth curved faces but keep edges sharper than 35 degrees
+function shade(pos,idx){
+  const nt=idx.length/3,fn=new Float32Array(nt*3),P=new Float32Array(nt*9),N=new Float32Array(nt*9),start=new Uint32Array(pos.length/3+1);
+  for(let t=0;t<nt;t++){const [a,b,c]=[idx[3*t]*3,idx[3*t+1]*3,idx[3*t+2]*3];
+    const x1=pos[b]-pos[a],y1=pos[b+1]-pos[a+1],z1=pos[b+2]-pos[a+2],x2=pos[c]-pos[a],y2=pos[c+1]-pos[a+1],z2=pos[c+2]-pos[a+2];
+    fn[3*t]=y1*z2-z1*y2;fn[3*t+1]=z1*x2-x1*z2;fn[3*t+2]=x1*y2-y1*x2;for(let k=0;k<3;k++)start[idx[3*t+k]+1]++}
+  for(let i=1;i<start.length;i++)start[i]+=start[i-1];
+  const fill=start.slice(),adj=new Uint32Array(idx.length);for(let i=0;i<idx.length;i++)adj[fill[idx[i]]++]=(i/3)|0;
+  const len=t=>Math.hypot(fn[3*t],fn[3*t+1],fn[3*t+2])||1e-20;
+  for(let i=0;i<idx.length;i++){const v=idx[i],t=(i/3)|0,lt=len(t);let x=0,y=0,z=0;
+    for(let j=start[v];j<start[v+1];j++){const o=adj[j];if((fn[3*t]*fn[3*o]+fn[3*t+1]*fn[3*o+1]+fn[3*t+2]*fn[3*o+2])>.82*lt*len(o)){x+=fn[3*o];y+=fn[3*o+1];z+=fn[3*o+2]}}
+    if(!x&&!y&&!z){x=fn[3*t];y=fn[3*t+1];z=fn[3*t+2]}
+    const l=Math.hypot(x,y,z)||1;N[3*i]=x/l;N[3*i+1]=y/l;N[3*i+2]=z/l;for(let k=0;k<3;k++)P[3*i+k]=pos[3*v+k]}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));return g}
+
+async function main(){
+  const [data,bin]=await load(), {frames,dt,axes,t0}=data, end=+((frames.length-1)*dt).toFixed(1), box=$('view');
+  const gl=new THREE.WebGLRenderer({antialias:true,alpha:true});gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.05;
+  box.prepend(gl.domElement);gl.domElement.setAttribute('role','img');gl.domElement.setAttribute('aria-label','3D model of the robot arm and sorting cell');
+  const scene=new THREE.Scene(),pm=new THREE.PMREMGenerator(gl);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+  const cam=new THREE.PerspectiveCamera(36,1,.02,40);cam.up.set(0,0,1);
+  const ctl=new OrbitControls(cam,gl.domElement);ctl.enableZoom=false;ctl.enablePan=false;ctl.maxPolarAngle=1.62;ctl.enableDamping=!still;gl.domElement.style.touchAction='pan-y';
+  scene.add(new THREE.HemisphereLight(0xffffff,0x3c7078,.6));
+  const sun=new THREE.DirectionalLight(0xfff4e4,2.6);sun.position.set(-1.9,-1.9,3.6);sun.target.position.set(-.7,.1,0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-1.9,right:1.9,top:1.9,bottom:-1.9,far:9});sun.shadow.bias=-.0004;sun.shadow.normalBias=.008;sun.shadow.radius=5;scene.add(sun,sun.target);
+  const FLOOR=-.052,mat=(c,r=.5,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:THREE.DoubleSide});
+  const floor=new THREE.Mesh(new THREE.CylinderGeometry(1.75,1.78,.05,96),mat(0x175059,.95));floor.material.envMapIntensity=.35;floor.rotation.x=Math.PI/2;floor.position.set(-.85,.1,FLOOR-.025);floor.receiveShadow=true;scene.add(floor);
+  // Vertices are in world coordinates at zero joint angles, so a link needs only the joint rotations before it.
+  const links=Array.from({length:7},()=>{const g=new THREE.Group();g.matrixAutoUpdate=false;scene.add(g);return g}),cell=new THREE.Group();scene.add(cell);
+  const owner=new Map();PARTS.forEach((p,i)=>{p.meshes=[];p.c=V();p.box=new THREE.Box3();p.m.forEach(m=>owner.set(m,i))});
+  let helmetGeo;
+  data.parts.forEach((p,i)=>{
+    const pos=new Float32Array(bin,p.off,p.nv),g=shade(pos,new Uint32Array(bin,p.off+4*p.nv,p.ni));
+    if(p.kind==='helmet'){helmetGeo=g;return}
+    const own=owner.get(i),o=own!==undefined,orange=o&&p.color[0]===1;let m;
+    if(o)m=orange?mat(0xf2600f,.42):p.link===6?mat(new THREE.Color().setRGB(...p.color,THREE.SRGBColorSpace),.4):mat(0x23282b,.5,.35);
+    else m=p.color[0]===.2||p.color[0]===.5?mat(p.color[0]===.2?0x30383b:0x9fb0b3,.6,.2):mat(new THREE.Color().setRGB(...p.color.map(x=>x*.92),THREE.SRGBColorSpace),.5);
+    const mesh=new THREE.Mesh(g,m);mesh.castShadow=mesh.receiveShadow=true;
+    if(o){const q=PARTS[own];q.link=p.link;q.meshes.push(mesh);mesh.userData.part=own;g.computeBoundingBox();q.box.union(g.boundingBox);links[p.link].add(mesh)}
+    else{cell.add(mesh);if(p.color[0]===.2){g.computeBoundingBox();(cell.pads??=[]).push(g.boundingBox.getCenter(V()))}}});
+  PARTS.forEach(p=>p.box.getCenter(p.c));
+  (cell.pads||[]).forEach((c,i)=>{if(i%9===4){const h=c.z-.02-FLOOR,l=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,h),mat(0x9fb0b3,.6,.2));l.position.set(c.x,c.y,FLOOR+h/2);l.castShadow=true;cell.add(l)}});
+  const hm={'001':mat(0x1f4be0,.35),'110':mat(0xf5d000,.35),'111':mat(0xffffff,.35)},helmets=new Map();
+  const A=axes.map(a=>({p:V(...a.p),z:V(...a.z)})),TIP=V(-.302518,-.07284,.638172),M=new THREE.Matrix4(),R=new THREE.Matrix4(),G=GAP.map(g=>V(...g));
+  const solve=(q,e,each)=>{M.identity();A.forEach((a,k)=>{M.multiply(R.makeTranslation(G[k].x*e,G[k].y*e,G[k].z*e)).multiply(R.makeTranslation(a.p.x,a.p.y,a.p.z)).multiply(R.makeRotationAxis(a.z,q[k])).multiply(R.makeTranslation(-a.p.x,-a.p.y,-a.p.z));each&&each(k+1,M)});return M};
+  const tip=V(),setLink=(k,m)=>{links[k].matrix.copy(m);links[k].matrixWorldNeedsUpdate=true};
+  const sample=t=>{const i=Math.min(Math.max(Math.floor(t/dt+1e-6),0),frames.length-2),f=Math.min(Math.max(t/dt-i,0),1);return [i,f,frames[i][0].map((v,k)=>v+(frames[i+1][0][k]-v)*f)]};
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(frames.filter((_,i)=>i%2===0).map(f=>TIP.clone().applyMatrix4(solve(f[0],0)))),1300,.0035,6),new THREE.MeshBasicMaterial({color:0xfff2a8}));tube.visible=false;scene.add(tube);
+
+  // ---------- state
+  let mode='watch',t=0,playing=!still,speed=2,q=sample(0)[2],from=q,w=1,e=0,eGoal=0,sel=-1,drive=q.slice(),last=performance.now(),seen=true,fly=null,view='cell',zoom=1;
+  const VIEWS={cell:[[.95,-2.55,1.75],[-.72,.1,.2]],top:[[-.8,.05,3.7],[-.8,.09,0]],front:[[-.75,-3.1,.75],[-.75,0,.25]],pick:[[-1.55,-.95,.95],[-.72,.12,.3]],ride:[[0,0,0],[0,0,0]],parts:[[2.35,-1.75,1.25],[-.33,.08,.62]],drive:[[.75,-1.9,1.35],[-.5,.05,.3]]};
+  const fit=()=>Math.max(1,(mode==='parts'?.92:1.08)/cam.aspect);
+  function goto(k,instant){view=k;zoom=1;if(k==='ride')return;const [p,c]=VIEWS[k].map(a=>V(...a));p.sub(c).multiplyScalar(fit()).add(c);
+    if(still||instant){cam.position.copy(p);ctl.target.copy(c);fly=null;ctl.update()}else fly={p0:cam.position.clone(),c0:ctl.target.clone(),p,c,w:0}}
+  const ease=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2;
+  const scale=f=>{if(zoom*f<.35||zoom*f>1.8)return;fly=null;zoom*=f;cam.position.sub(ctl.target).multiplyScalar(f).add(ctl.target)};
+  $('in').onclick=()=>scale(.8);$('out').onclick=()=>scale(1.25);$('home').onclick=()=>{const k=mode==='watch'?'cell':mode;$('cams').value='cell';goto(k)};
+  ctl.addEventListener('start',()=>{fly=null;$('hint').hidden=true;if(view==='ride'){view='cell';$('cams').value='cell'}});
+  const tabs=['watch','parts','drive'];
+  function setMode(m){if(m!==mode){from=q.slice();w=still?1:0}mode=m;
+    tabs.forEach(x=>{const on=x===m;$('pane-'+x).hidden=!on;$('tab-'+x).ariaSelected=on;$('tab-'+x).tabIndex=on?0:-1});
+    cell.visible=m!=='parts';eGoal=m==='parts'?$('amount').value/100:0;if(m==='parts'&&still)e=eGoal;$('tags').hidden=m!=='parts';select(-1);
+    if(m==='drive'){drive=sample(t)[2];showDrive()}$('cams').value='cell';goto(m==='watch'?'cell':m)}
+  tabs.forEach((x,i)=>{$('tab-'+x).onclick=()=>setMode(x);$('tab-'+x).onkeydown=ev=>{const d={ArrowRight:1,ArrowLeft:-1}[ev.key];if(d){const n=tabs[(i+d+3)%3];setMode(n);$('tab-'+n).focus()}}});
+  // watch
+  const label=()=>$('play').textContent=playing?'Pause':'Play';label();$('seek').max=end;
+  $('play').onclick=()=>{playing=!playing;label()};$('seek').oninput=ev=>{t=+ev.target.value;playing=false;label()};$('speed').onchange=ev=>speed=+ev.target.value;$('cams').onchange=ev=>goto(ev.target.value);
+  $('path').onclick=()=>{tube.visible=!tube.visible;$('path').ariaPressed=tube.visible};
+  jump=x=>{setMode('watch');t=Math.min(Math.max(x-t0,0),end);$('seek').value=t;playing=true;label();$('top').scrollIntoView()};
+  for(const [c,a,b,,d] of CYC)for(const [x,o] of [[b-a,1],[d-b,.35]]){const i=el('i');i.style.cssText=`flex:${x} 0 0;background:${HEX[c]};opacity:${o}`;$('track').append(i)}
+  const cells=axes.map((_,i)=>{const d=el('dd');$('angles').append(el('div',{},el('dt',{textContent:'Joint '+(i+1)}),d));return d});
+  function caption(){const s=t+t0,c=CYC.find(c=>s<c[4])||CYC[3],k=s<c[2]?0:s<c[3]?1:2,nx=CYC[CYC.indexOf(c)+1];
+    const x=[`Carrying a ${c[0]} helmet`,`Lowering it into the ${c[0]} pail`,'Returning to pick the next helmet'][k];if($('phase').textContent!==x)$('phase').textContent=x;$('dot').style.background=HEX[k===2&&nx?nx[0]:c[0]]}
+  // parts
+  $('amount').oninput=ev=>{eGoal=e=ev.target.value/100};
+  const tags=PARTS.map((p,i)=>{const mk=()=>[el('span',{className:'n',textContent:i+1}),el('span',{textContent:p.n})];
+    p.li=el('button',{onclick:()=>select(sel===i?-1:i)},...mk());$('list').append(el('li',{},p.li));
+    const b=el('button',{onclick:()=>select(sel===i?-1:i),tabIndex:-1},...mk());$('tags').append(b);
+    const [l,c]=['line','circle'].map(x=>document.createElementNS('http://www.w3.org/2000/svg',x));c.setAttribute('r',3);$('tags').firstElementChild.append(l,c);return {b,l,c}});
+  function select(i){sel=i;PARTS.forEach((p,k)=>{p.li.ariaPressed=k===i;tags[k].b.classList.toggle('on',k===i);p.meshes.forEach(m=>{const dim=i>=0&&k!==i;m.material.transparent=dim;m.material.opacity=dim?.16:1;m.material.depthWrite=!dim;m.castShadow=!dim;m.material.needsUpdate=true})});
+    $('part').replaceChildren(el('h3',{textContent:i<0?'11 parts, taken from the project model':PARTS[i].n}),el('p',{textContent:i<0?'Choose a part in the list or click it on the model to see what it does.':PARTS[i].d}))}
+  const ray=new THREE.Raycaster(),pt=new THREE.Vector2();let down;
+  gl.domElement.addEventListener('pointerdown',ev=>down=[ev.clientX,ev.clientY]);
+  gl.domElement.addEventListener('click',ev=>{if(mode!=='parts'||!down||Math.hypot(ev.clientX-down[0],ev.clientY-down[1])>5)return;const r=gl.domElement.getBoundingClientRect();pt.set((ev.clientX-r.left)/r.width*2-1,1-(ev.clientY-r.top)/r.height*2);ray.setFromCamera(pt,cam);const h=ray.intersectObjects(links,true)[0];select(h&&h.object.userData.part!==sel?h.object.userData.part:-1)});
+  const pv=V();
+  function placeTags(){const W=box.clientWidth,H=box.clientHeight,small=W<620;$('tags').classList.toggle('small',small);
+    const a=PARTS.map((p,i)=>{pv.copy(p.c).add(V(...p.s).multiplyScalar(e)).applyMatrix4(links[p.link].matrix).project(cam);return {i,x:(pv.x+1)/2*W,y:(1-pv.y)/2*H}});
+    if(small){a.forEach(o=>tags[o.i].b.style.transform=`translate(${o.x-15}px,${o.y-15}px)`);return}
+    a.sort((m,n)=>m.x-n.x);const half=[a.slice(0,5),a.slice(5)],lo=Math.min(...a.map(o=>o.x)),hi=Math.max(...a.map(o=>o.x));
+    half.forEach((g,s)=>{g.sort((m,n)=>m.y-n.y);let y=16;g.forEach(o=>{o.ty=y=Math.max(y,o.y-15);y+=40});let mx=H-46;for(let k=g.length-1;k>=0;k--){g[k].ty=Math.min(g[k].ty,mx);mx=g[k].ty-40}
+      g.forEach(o=>{const {b,l,c}=tags[o.i],bw=b.offsetWidth,x=s?Math.min(hi+60,W-bw-70):Math.max(lo-60-bw,14),ex=s?x:x+bw;b.style.transform=`translate(${x}px,${o.ty}px)`;l.setAttribute('x1',ex);l.setAttribute('y1',o.ty+15);l.setAttribute('x2',o.x);l.setAttribute('y2',o.y);c.setAttribute('cx',o.x);c.setAttribute('cy',o.y)})})}
+  // drive
+  const LIM=[180,90,120,180,120,180],deg=180/Math.PI;
+  const sl=LIM.map((m,i)=>{const r=el('input',{type:'range',min:-m,max:m,step:.5,id:'j'+(i+1)}),o=el('output');r.oninput=()=>{drive[i]=r.value/deg;w=1;showDrive()};$('sliders').append(el('div',{className:'joint'},el('label',{htmlFor:r.id,textContent:'Joint '+(i+1)}),r,o));return {r,o}});
+  const cup=['X','Y','Height'].map(n=>{const d=el('dd');$('cup').append(el('div',{},el('dt',{textContent:n}),d));return d});
+  function showDrive(){sl.forEach((s,i)=>{const v=drive[i]*deg;s.r.value=v;s.o.textContent=v.toFixed(1)+'°'})}
+  for(const [n,s] of [['Pick point',48.5],['White pail',53.6],['Blue pail',85.6],['Yellow pail',103]])$('presets').append(el('button',{className:'btn',textContent:n,onclick:()=>{from=q.slice();w=still?1:0;drive=sample(s-t0)[2];showDrive()}}));
+  $('goparts').onclick=()=>{setMode('parts');$('top').scrollIntoView()};select(-1);
+
+  const size=()=>{const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;const a=cam.aspect;gl.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();if(Math.abs(a-cam.aspect)>.02)goto(mode==='watch'?(view==='ride'?'cell':view):mode,true)};
+  cam.aspect=0;new ResizeObserver(size).observe(box);size();
+  new IntersectionObserver(x=>seen=x[0].isIntersecting).observe(box);
+  const va=V(),vb=V(),qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
+  function draw(now){
+    const d=Math.min(now-last,100)/1000;last=now;if(!seen)return;
+    if(playing&&mode==='watch'&&w>=1){t=(t+d*speed)%end;$('seek').value=t}
+    const [i,f,rec]=sample(t),goal=mode==='watch'?rec:mode==='drive'?drive:[0,0,0,0,0,0];
+    w=Math.min(1,w+d/.9);q=w<1?goal.map((g,k)=>from[k]+(g-from[k])*ease(w)):goal.slice();
+    e=Math.abs(eGoal-e)<.002||still?eGoal:e+(eGoal-e)*Math.min(1,d*4);
+    tip.copy(TIP).applyMatrix4(solve(q,e,setLink));
+    PARTS.forEach(p=>p.meshes.forEach((m,k)=>{const g=p.fan||[0,0,0];m.position.set((p.s[0]+g[0]*k)*e,(p.s[1]+g[1]*k)*e,(p.s[2]+g[2]*k)*e)}));
+    helmets.forEach(m=>m.visible=false);
+    if(mode==='watch'&&w>=1)for(const [id,c,x,y,z,a,b,cc,dd] of frames[i][1]){let m=helmets.get(id);if(!m){m=new THREE.Mesh(helmetGeo,hm[c]);m.castShadow=true;helmets.set(id,m);scene.add(m)}
+      const n=frames[i+1][1].find(h=>h[0]===id);va.set(x,y,z);qa.set(a,b,cc,dd);if(n){va.lerp(vb.set(n[2],n[3],n[4]),f);qa.slerp(qb.set(n[5],n[6],n[7],n[8]),f)}m.visible=true;m.quaternion.copy(qa);m.position.set(0,0,.025).applyQuaternion(qa).add(va)}
+    tube.material.visible=mode==='watch';
+    if(fly){fly.w=Math.min(1,fly.w+d/1.1);const k=ease(fly.w);cam.position.lerpVectors(fly.p0,fly.p,k);ctl.target.lerpVectors(fly.c0,fly.c,k);if(fly.w>=1)fly=null}
+    else if(view==='ride'){const s=still?1:Math.min(1,d*3);ctl.target.lerp(tip,s);cam.position.lerp(va.copy(tip).add(vb.set(.45,-.75,.4).multiplyScalar(fit()*zoom)),s)}
+    ctl.update();
+    if(mode==='watch'){caption();cells.forEach((c,k)=>c.textContent=(q[k]*deg).toFixed(1)+'°')}
+    if(mode==='drive')[tip.x+.305,tip.y-.475,tip.z-FLOOR].forEach((v,k)=>cup[k].textContent=Math.round(v*1000)+' mm');
+    cam.updateMatrixWorld();if(mode==='parts')placeTags();gl.render(scene,cam)}
+  gl.setAnimationLoop(draw);$('msg').hidden=true;
+  if(location.hash==='#exploded')setMode('parts');if(location.hash==='#drive')setMode('drive');
 }
-main().catch(e => { console.error(e); $('msg').textContent = 'The 3D model could not load. Open this page through GitHub Pages or a local web server, not by double-clicking the file.'; });
+main().catch(x=>{console.error(x);fail('The 3D model could not load. Reload the page, or try another browser.')});
 </script>
 </body>
 </html>
