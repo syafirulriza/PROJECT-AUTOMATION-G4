@@ -35,7 +35,7 @@ A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colo
 | [`simulation/`](simulation/) | CoppeliaSim scene (zip) and its four Lua scripts |
 | [`kinematics/`](kinematics/) | Python script for the DH, forward and inverse kinematics calculations |
 | [`data/`](data/) | 64-helmet test results, joint log, cycle times and scene DH table from the simulation |
-| [`robot/`](robot/) | KR16-2 URDF and STL parts |
+| [`robot/`](robot/) | KR16 URDF and STL parts |
 | [`images/`](images/), [`videos/`](videos/) | Figures and demonstration video |
 | [`index.html`](index.html), [`viewer/`](viewer/) | Project website: 3D replay of the recorded motion, exploded view and joint control |
 
@@ -43,7 +43,7 @@ A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colo
 
 ## 1. Robot arm
 
-The robot is a **KUKA KR16-2**, an articulated arm with six revolute joints. The first three axes position the wrist. The last three axes meet at one point (a spherical wrist) and set the tool orientation.
+The robot is a **KUKA KR16**, an articulated arm with six revolute joints. The first three axes position the wrist. The last three axes meet at one point (a spherical wrist) and set the tool orientation.
 
 | Axis | Movement | Range |
 |---|---|---:|
@@ -115,9 +115,9 @@ $$
 \end{bmatrix}
 $$
 
-### 4.1 Full-size KUKA KR16-2
+### 4.1 Full-size KUKA KR16
 
-![DH frames of the KR16-2](images/dh_frames.png)
+![DH frames of the KR16](images/dh_frames.png)
 
 | i | θᵢ | dᵢ (mm) | aᵢ (mm) | αᵢ |
 |---|---|---:|---:|---:|
@@ -153,7 +153,7 @@ $$
 {}^{0}T_6={}^{0}T_1\,{}^{1}T_2\,{}^{2}T_3\,{}^{3}T_4\,{}^{4}T_5\,{}^{5}T_6
 $$
 
-### Worked example: full-size KR16-2
+### Worked example: full-size KR16
 
 For A1 to A6 = (30°, −60°, 90°, 0°, 60°, 0°):
 
@@ -174,7 +174,7 @@ At the pick point, the scene joints read (−54.45°, 51.26°, −25.30°, −6.
 
 ## 6. Inverse kinematics
 
-Inverse kinematics finds the joint angles that reach a wanted pose. Because the KR16-2 has a spherical wrist, position and orientation can be solved separately.
+Inverse kinematics finds the joint angles that reach a wanted pose. Because the KR16 has a spherical wrist, position and orientation can be solved separately.
 
 **Step 1. Wrist centre.** Move back from the flange along the tool axis:
 
@@ -319,7 +319,7 @@ These figures come from a separate, earlier 300 s run of 16 cycles, logged at 20
 
 - The helmet is attached to the vacuum cup by the program, so suction force and slipping are not modelled.
 - Colour is read directly from the object. A real cell would need a camera or colour sensor and suitable lighting.
-- The scene joints do not use the KR16-2 axis limits, and the arm is a scaled model.
+- The scene joints do not use the KR16 axis limits, and the arm is a scaled model.
 - Helmets overlap inside the pails and pass through the pails and floor, so the number each pail can hold is not realistic. The programmed drop height needs correcting.
 
 ## 10. Conclusion
