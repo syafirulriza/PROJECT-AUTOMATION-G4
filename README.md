@@ -8,11 +8,11 @@ A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colo
 
 ![Safety helmet sorting cell in CoppeliaSim](images/cell_overview.jpg)
 
-| Result from a 300 s simulation run | Value |
+| Result from the simulation | Value |
 |---|---:|
-| Helmets placed in the correct pail | 16 of 16 |
-| Average cycle time | 16.5 s per helmet |
-| Estimated output | about 218 helmets per hour |
+| Helmets placed in the correct pail | 64 of 64 (four 300 s runs) |
+| Average cycle time | 16.8 s per helmet |
+| Estimated output | about 215 helmets per hour |
 | Largest forward kinematics error against the simulation | 0.002 mm |
 
 ## Contents
@@ -34,7 +34,7 @@ A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colo
 |---|---|
 | [`simulation/`](simulation/) | CoppeliaSim scene (zip) and its four Lua scripts |
 | [`kinematics/`](kinematics/) | Python script for the DH, forward and inverse kinematics calculations |
-| [`data/`](data/) | Joint log, cycle times and scene DH table from the simulation |
+| [`data/`](data/) | 64-helmet test results, joint log, cycle times and scene DH table from the simulation |
 | [`robot/`](robot/) | KR16-2 URDF and STL parts |
 | [`images/`](images/), [`videos/`](videos/) | Figures and demonstration video |
 | [`index.html`](index.html), [`viewer/`](viewer/) | Interactive 3D viewer that replays the recorded motion |
@@ -260,14 +260,34 @@ The scripts are already inside the scene. The copies in `simulation/scripts/` ar
 
 ## 8. Results
 
-One 300 s run was logged at 20 samples per second. A cycle is measured from one pick to the next, giving 16 complete cycles. Helmet colours are random, so another run will have a different mix.
+The scene was run four times for 300 s each. A cycle is measured from one pick to the next. Helmet colours are random, so another run will have a different mix.
 
-| Destination | Helmets | Correct | Average cycle |
-|---|---:|---:|---:|
-| White pail | 8 | 8 | 15.7 s |
-| Blue pail | 5 | 5 | 16.9 s |
-| Yellow pail | 3 | 3 | 17.8 s |
-| **All** | **16** | **16** | **16.5 s** |
+### Sorting success and cycle time
+
+| Destination | Helmets | Correct | Success | Average cycle |
+|---|---:|---:|---:|---:|
+| White pail | 20 | 20 | 100% | 15.7 s |
+| Blue pail | 26 | 26 | 100% | 16.9 s |
+| Yellow pail | 18 | 18 | 100% | 17.8 s |
+| **All** | **64** | **64** | **100%** | **16.8 s** |
+
+The averages use 62 cycles, because two runs ended before their last cycle finished. Cycles ranged from 15.7 s to 17.8 s. Picking a helmet and placing it took 9.4 s on average. Results for every helmet are in [`data/sorting_test_64.csv`](data/sorting_test_64.csv).
+
+### Failure and exception log
+
+| Event | Count | Notes |
+|---|---:|---|
+| Missed picks | 0 | Helmets were at most 4.1 mm off-centre |
+| Dropped or lost helmets | 0 | None fell off the belt |
+| Colour misclassifications | 0 | Colour is read directly from the object |
+| Moving arm touching the pails, conveyor or fence | 0 | Checked every 0.1 s; contact between the arm's own links was not checked |
+| Helmet passing through its pail | 64 of 64 | The programmed resting point is too low; at least 62 also passed through the floor |
+
+The 100% success rate applies to the simulation only. Suction loss, slipping and camera errors are not modelled, so they could not occur in this test.
+
+### Motion in detail
+
+These figures come from a separate, earlier 300 s run of 16 cycles, logged at 20 samples per second.
 
 ![Average time for each part of the cycle](images/cycle_time.png)
 
@@ -277,10 +297,10 @@ One 300 s run was logged at 20 samples per second. A cycle is measured from one 
 
 ### Discussion
 
-- **Efficiency:** the belt was stopped for about 72% of the run after the first pick. The robot is therefore the bottleneck, not the conveyor.
+- **Efficiency:** the belt was stopped for about 72% of the detailed run after the first pick. The robot is therefore the bottleneck, not the conveyor.
 - **Precision:** every helmet reached the correct pail. The 0.002 mm figure shows that the calculation agrees with the simulation. It is not the accuracy of a real robot.
-- **Production speed:** 3600 ÷ 16.5 gives about 218 helmets per hour. Tool speed is limited to 0.6 m/s in the program and reached 0.53 m/s.
-- **Possible improvement:** the arm waits 3.7 s above the pail while each helmet is lowered. Moving away immediately after release could cut the cycle to about 12.8 s, or roughly 280 helmets per hour. This is an estimate and has not been simulated.
+- **Production speed:** 3600 ÷ 16.77 gives about 215 helmets per hour. Tool speed is limited to 0.6 m/s in the program and reached 0.53 m/s.
+- **Possible improvement:** the arm waits 3.7 s above the pail while each helmet is lowered. Moving away immediately after release could cut the cycle to about 13.1 s, or roughly 275 helmets per hour. This is an estimate and has not been simulated.
 
 ## 9. Advantages, disadvantages and other issues
 
@@ -300,11 +320,11 @@ One 300 s run was logged at 20 samples per second. A cycle is measured from one 
 - The helmet is attached to the vacuum cup by the program, so suction force and slipping are not modelled.
 - Colour is read directly from the object. A real cell would need a camera or colour sensor and suitable lighting.
 - The scene joints do not use the KR16-2 axis limits, and the arm is a scaled model.
-- Helmets overlap inside the pails and slightly pass through the pail walls, so the number each pail can hold is not realistic.
+- Helmets overlap inside the pails and pass through the pails and floor, so the number each pail can hold is not realistic. The programmed drop height needs correcting.
 
 ## 10. Conclusion
 
-The project shows a KUKA KR16 sorting safety helmets by colour in a simulated production cell. All 16 helmets in the logged run were sorted correctly, at an average of 16.5 s each. The DH model matched the simulated tool position, and the inverse kinematics recovered the original joint angles. The results also show where to improve next: the robot limits the output, and releasing the helmet without waiting would save the most time. Suction, vision and joint limits should be added before using the results to plan a real cell.
+The project shows a KUKA KR16 sorting safety helmets by colour in a simulated production cell. All 64 helmets in the test were sorted correctly, at an average of 16.8 s each. The DH model matched the simulated tool position, and the inverse kinematics recovered the original joint angles. The results also show where to improve next: the robot limits the output, and releasing the helmet without waiting would save the most time. Suction, vision and joint limits should be added before using the results to plan a real cell.
 
 ---
 
