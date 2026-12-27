@@ -1,0 +1,330 @@
+# Automated Safety Helmet Sorting with a KUKA KR16 Robot Arm
+
+**KKMM4833 Manufacturing Automation: Implementation of Robot Arm Simulation in Assembly Lines**
+
+A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colour into three pails. The cell was built and simulated in CoppeliaSim.
+
+[**Open the interactive 3D viewer**](https://syafirulriza.github.io/PROJECT-AUTOMATION-G4/)
+
+![Safety helmet sorting cell in CoppeliaSim](images/cell_overview.jpg)
+
+| Result from a 300 s simulation run | Value |
+|---|---:|
+| Helmets placed in the correct pail | 16 of 16 |
+| Average cycle time | 16.5 s per helmet |
+| Estimated output | about 218 helmets per hour |
+| Largest forward kinematics error against the simulation | 0.002 mm |
+
+## Contents
+
+1. [Robot arm](#1-robot-arm)
+2. [Case study: helmet sorting cell](#2-case-study-helmet-sorting-cell)
+3. [Manufacturing process](#3-manufacturing-process)
+4. [Denavit-Hartenberg parameters](#4-denavit-hartenberg-parameters)
+5. [Forward kinematics](#5-forward-kinematics)
+6. [Inverse kinematics](#6-inverse-kinematics)
+7. [Simulation](#7-simulation)
+8. [Results](#8-results)
+9. [Advantages, disadvantages and other issues](#9-advantages-disadvantages-and-other-issues)
+10. [Conclusion](#10-conclusion)
+
+## Repository guide
+
+| Folder or file | Contents |
+|---|---|
+| [`simulation/`](simulation/) | CoppeliaSim scene (zip) and its four Lua scripts |
+| [`kinematics/`](kinematics/) | Python script for the DH, forward and inverse kinematics calculations |
+| [`data/`](data/) | Joint log, cycle times and scene DH table from the simulation |
+| [`robot/`](robot/) | KR16-2 URDF and STL parts |
+| [`images/`](images/), [`videos/`](videos/) | Figures and demonstration video |
+| [`index.html`](index.html), [`viewer/`](viewer/) | Interactive 3D viewer that replays the recorded motion |
+
+---
+
+## 1. Robot arm
+
+The robot is a **KUKA KR16-2**, an articulated arm with six revolute joints. The first three axes position the wrist. The last three axes meet at one point (a spherical wrist) and set the tool orientation.
+
+| Axis | Movement | Range |
+|---|---|---:|
+| A1 | Rotates the whole arm about the base | ±185° |
+| A2 | Swings the lower arm | −155° to +35° |
+| A3 | Swings the upper arm | −130° to +154° |
+| A4 | Rolls the forearm | ±350° |
+| A5 | Bends the wrist | ±130° |
+| A6 | Rotates the flange | ±350° |
+
+The ranges come from [`robot/kr16_2.urdf`](robot/kr16_2.urdf). The rated payload is 16 kg and the reach is about 1.61 m.
+
+### Why an articulated arm?
+
+| Robot type | Strength | Fit for this cell |
+|---|---|---|
+| **Articulated (used here)** | Large workspace, any tool orientation | Reaches over the pail rims and around the conveyor |
+| SCARA | Very fast in the horizontal plane | Short vertical stroke compared with the pail height |
+| Delta | Fastest for light parts | Must hang above the cell, with a limited working height |
+| Cartesian | Simple and stiff | Needs a large frame around the cell |
+
+## 2. Case study: helmet sorting cell
+
+An injection moulding machine produces helmets in white, blue and yellow. They leave the machine in random order, so they must be separated before packing. Doing this by hand is repetitive work beside moving machinery.
+
+| Cell component | Role |
+|---|---|
+| Conveyor | Carries helmets from the moulding machine at 0.05 m/s |
+| Proximity sensor | Detects a helmet at the pick point and stops the belt |
+| KUKA KR16 with vacuum cup | Picks, carries and releases the helmet |
+| White, blue and yellow pails | One destination for each colour |
+| Fence, signal tower and signs | Represent the safety measures of a real cell |
+
+| Picking a helmet | Releasing it above the pail |
+|---|---|
+| ![Robot picking a yellow helmet](images/pick.jpg) | ![Robot above the yellow pail](images/place.jpg) |
+
+### Working sequence
+
+```mermaid
+flowchart LR
+    A[Helmet arrives] --> B[Sensor stops belt]
+    B --> C[Read colour]
+    C --> D[Pick with vacuum cup]
+    D --> E[Move above matching pail]
+    E --> F[Lower helmet]
+    F --> G[Return home]
+    G --> A
+```
+
+The belt restarts as soon as the picked helmet leaves the sensor, so the next helmet moves up while the robot is still working.
+
+## 3. Manufacturing process
+
+Helmets are separate, countable products, so this is **discrete manufacturing**. The shells are made by **injection moulding**, which suits **mass production** of identical plastic parts. The robot does the **material handling and sorting** step between moulding and later assembly, such as fitting the harness and chin strap.
+
+The cell is an example of **programmable automation**. Changing the pail positions or adding a colour means editing the program and target points, not rebuilding the machine.
+
+## 4. Denavit-Hartenberg parameters
+
+Each row of a DH table moves from one joint frame to the next using four values: joint angle θ, link offset d, link length a and link twist α.
+
+$$
+{}^{i-1}T_i=\begin{bmatrix}
+\cos\theta_i & -\sin\theta_i\cos\alpha_i & \sin\theta_i\sin\alpha_i & a_i\cos\theta_i\\
+\sin\theta_i & \cos\theta_i\cos\alpha_i & -\cos\theta_i\sin\alpha_i & a_i\sin\theta_i\\
+0 & \sin\alpha_i & \cos\alpha_i & d_i\\
+0 & 0 & 0 & 1
+\end{bmatrix}
+$$
+
+### 4.1 Full-size KUKA KR16-2
+
+![DH frames of the KR16-2](images/dh_frames.png)
+
+| i | θᵢ | dᵢ (mm) | aᵢ (mm) | αᵢ |
+|---|---|---:|---:|---:|
+| 1 | −A1 | 675 | 260 | −90° |
+| 2 | A2 | 0 | 680 | 0° |
+| 3 | A3 − 90° | 0 | −35 | −90° |
+| 4 | −A4 | 670 | 0 | 90° |
+| 5 | A5 | 0 | 0 | −90° |
+| 6 | 180° − A6 | 158 | 0 | 0° |
+
+A1, A4 and A6 are negative because KUKA defines those axes as positive in the opposite direction. This table was compared with the URDF at 2,000 random poses and gave the same result each time.
+
+### 4.2 Robot in the simulation scene
+
+The arm in the scene is a scaled model, about 63% of full size, so the cell stays compact. Its DH values were taken from the actual joint axes in CoppeliaSim. Here qᵢ is the joint angle in the scene and the table includes the vacuum cup.
+
+| i | θᵢ | dᵢ (mm) | aᵢ (mm) | αᵢ |
+|---|---|---:|---:|---:|
+| 1 | q₁ | 300.6 | 163.3 | −90° |
+| 2 | q₂ − 112.16° | 0 | 425.0 | 0° |
+| 3 | q₃ + 32.16° | 3.0 | 0.8 | 90° |
+| 4 | q₄ | −415.0 | 18.8 | −90° |
+| 5 | q₅ + 15.00° | 5.0 | −15.7 | 90° |
+| 6 | q₆ − 142.03° | −157.1 | 9.0 | 0° |
+
+The small values, such as 3.0 mm and 5.0 mm, exist because the joints were positioned on the imported model by hand. The full-precision values are in [`data/scene_dh.csv`](data/scene_dh.csv).
+
+## 5. Forward kinematics
+
+Forward kinematics finds the tool pose from the joint angles by multiplying the six matrices:
+
+$$
+{}^{0}T_6={}^{0}T_1\,{}^{1}T_2\,{}^{2}T_3\,{}^{3}T_4\,{}^{4}T_5\,{}^{5}T_6
+$$
+
+### Worked example: full-size KR16-2
+
+For A1 to A6 = (30°, −60°, 90°, 0°, 60°, 0°):
+
+$$
+{}^{0}T_6=\begin{bmatrix}
+-0.866 & 0.500 & 0 & 1.0070\\
+0.500 & 0.866 & 0 & -0.5814\\
+0 & 0 & -1 & 0.7406\\
+0 & 0 & 0 & 1
+\end{bmatrix}
+$$
+
+The flange is at **(1007.0, −581.4, 740.6) mm**. The third column is (0, 0, −1), so the tool points straight down, as needed for picking from above.
+
+### Check against the simulation
+
+At the pick point, the scene joints read (−54.45°, 51.26°, −25.30°, −6.02°, 36.62°, −46.86°). The DH table in section 4.2 gives a tool position of (−0.862, 0.050, 0.371) m in scene coordinates, which matches the programmed pick point. Over 3,001 logged positions, the largest difference was 0.002 mm.
+
+## 6. Inverse kinematics
+
+Inverse kinematics finds the joint angles that reach a wanted pose. Because the KR16-2 has a spherical wrist, position and orientation can be solved separately.
+
+**Step 1. Wrist centre.** Move back from the flange along the tool axis:
+
+$$
+p_w=p-d_6\,z_6
+$$
+
+**Step 2. Axis A1 and the arm plane.**
+
+$$
+A_1=-\mathrm{atan2}(p_{wy},p_{wx}),\qquad r=\sqrt{p_{wx}^2+p_{wy}^2}-a_1,\qquad s=p_{wz}-d_1
+$$
+
+**Step 3. Axes A2 and A3.** With the forearm length and its offset angle
+
+$$
+L_3=\sqrt{d_4^2+a_3^2},\qquad \gamma=\mathrm{atan2}(-a_3,d_4)
+$$
+
+the cosine rule gives
+
+$$
+\cos\beta=\frac{r^2+s^2-a_2^2-L_3^2}{2a_2L_3},\qquad A_3=\beta-\gamma
+$$
+
+$$
+A_2=\mathrm{atan2}(-s,r)-\mathrm{atan2}(L_3\sin\beta,\;a_2+L_3\cos\beta)
+$$
+
+**Step 4. Axes A4 to A6.** These come from the remaining rotation, R₃₆ = R₀₃ᵀ R₀₆:
+
+$$
+A_5=\arccos(R_{33}),\qquad A_4=-\mathrm{atan2}(-R_{23},-R_{13}),\qquad A_6=180^\circ-\mathrm{atan2}(-R_{32},R_{31})
+$$
+
+### Worked example
+
+Using the flange pose from section 5:
+
+| Quantity | Result |
+|---|---:|
+| Wrist centre | (1007.0, −581.4, 898.6) mm |
+| r, s | 902.7 mm, 223.6 mm |
+| L₃, γ | 670.9 mm, 2.99° |
+| cos β, β | −0.0522, 92.99° |
+| A1, A2, A3 | 30°, −60°, 90° |
+| A4, A5, A6 | 0°, 60°, 0° |
+
+The original joint angles are recovered. The elbow (±β) and wrist (±A5) signs give other valid solutions, so a real controller chooses the one within the joint limits and closest to the current position.
+
+**In CoppeliaSim**, the scene uses the built-in numerical solver instead. It tries a fast pseudo-inverse solution first, then falls back to a damped least-squares method near singular or unreachable poses.
+
+To repeat these calculations, install NumPy and run:
+
+```
+python kinematics/kr16_kinematics.py
+```
+
+## 7. Simulation
+
+![Recorded demonstration of the sorting cell](images/demo.gif)
+
+[Watch the full video](videos/helmet_sorting_demo.mp4)
+
+| Top view | Front view |
+|---|---|
+| ![Top view](images/top_view.jpg) | ![Front view](images/front_view.jpg) |
+
+| Script | Purpose |
+|---|---|
+| [`helmet_spawner.lua`](simulation/scripts/helmet_spawner.lua) | Creates a helmet in a random colour after every 4.5 s of belt movement |
+| [`conveyor_sensor.lua`](simulation/scripts/conveyor_sensor.lua) | Stops the belt and tells the robot which helmet has arrived |
+| [`robot_controller.lua`](simulation/scripts/robot_controller.lua) | Runs the pick, colour check and place sequence |
+| [`ik_solver.lua`](simulation/scripts/ik_solver.lua) | Solves the inverse kinematics at every time step |
+
+### Run the scene
+
+1. Download and extract [`simulation/Helmet_Sorting_KR16.zip`](simulation/Helmet_Sorting_KR16.zip).
+2. Open `Helmet_Sorting_KR16.ttt` in CoppeliaSim. The project used version 4.10.
+3. Press **Start simulation**.
+
+The scripts are already inside the scene. The copies in `simulation/scripts/` are for reading.
+
+## 8. Results
+
+One 300 s run was logged at 20 samples per second. A cycle is measured from one pick to the next, giving 16 complete cycles. Helmet colours are random, so another run will have a different mix.
+
+| Destination | Helmets | Correct | Average cycle |
+|---|---:|---:|---:|
+| White pail | 8 | 8 | 15.7 s |
+| Blue pail | 5 | 5 | 16.9 s |
+| Yellow pail | 3 | 3 | 17.8 s |
+| **All** | **16** | **16** | **16.5 s** |
+
+![Average time for each part of the cycle](images/cycle_time.png)
+
+![Joint angles over four cycles](images/joint_angles.png)
+
+![Tool path from above](images/tcp_path.png)
+
+### Discussion
+
+- **Efficiency:** the belt was stopped for about 72% of the run after the first pick. The robot is therefore the bottleneck, not the conveyor.
+- **Precision:** every helmet reached the correct pail. The 0.002 mm figure shows that the calculation agrees with the simulation. It is not the accuracy of a real robot.
+- **Production speed:** 3600 ÷ 16.5 gives about 218 helmets per hour. Tool speed is limited to 0.6 m/s in the program and reached 0.53 m/s.
+- **Possible improvement:** the arm waits 3.7 s above the pail while each helmet is lowered. Moving away immediately after release could cut the cycle to about 12.8 s, or roughly 280 helmets per hour. This is an estimate and has not been simulated.
+
+## 9. Advantages, disadvantages and other issues
+
+| Advantages | Disadvantages |
+|---|---|
+| Repeats the same motion without fatigue | High purchase and installation cost |
+| Steady, predictable cycle time | Needs trained staff to program and maintain it |
+| Keeps people away from hot, moving machinery | One fault stops the whole cell |
+| Can be reprogrammed for new products | More robot than needed for such a light part |
+
+**Safety.** A real cell needs interlocked guarding, emergency stops and a risk assessment, for example following ISO 10218.
+
+**Employment.** Automation removes repetitive sorting work but creates a need for operators and technicians, so retraining matters.
+
+**Limits of this simulation**
+
+- The helmet is attached to the vacuum cup by the program, so suction force and slipping are not modelled.
+- Colour is read directly from the object. A real cell would need a camera or colour sensor and suitable lighting.
+- The scene joints do not use the KR16-2 axis limits, and the arm is a scaled model.
+- Helmets overlap inside the pails and slightly pass through the pail walls, so the number each pail can hold is not realistic.
+
+## 10. Conclusion
+
+The project shows a KUKA KR16 sorting safety helmets by colour in a simulated production cell. All 16 helmets in the logged run were sorted correctly, at an average of 16.5 s each. The DH model matched the simulated tool position, and the inverse kinematics recovered the original joint angles. The results also show where to improve next: the robot limits the output, and releasing the helmet without waiting would save the most time. Suction, vision and joint limits should be added before using the results to plan a real cell.
+
+---
+
+## Declaration of AI assistance
+
+Claude AI was used to help analyse the simulation data, check the kinematics calculations, build the 3D viewer and write this page. The project team is responsible for checking and understanding the work submitted.
+
+## Credits
+
+- KUKA KR16 CAD and STL parts: downloaded model; the IGES file names its author as "maher".
+- `kr16_2.urdf`: generated from the `kr16_2` xacro files of the ROS-Industrial KUKA packages.
+- Helmet mesh: "safety-helmet type viking 2020", downloaded model.
+- Conveyor, vacuum cup and supervisor figure: CoppeliaSim model library.
+
+KUKA is a trademark of its owner. This is a student project and is not affiliated with KUKA.
+
+## References
+
+1. Coppelia Robotics, *CoppeliaSim*. https://www.coppeliarobotics.com/
+2. ROS-Industrial, *kuka_experimental*. https://github.com/ros-industrial/kuka_experimental
+3. J. Denavit and R. S. Hartenberg, "A kinematic notation for lower-pair mechanisms based on matrices," *Journal of Applied Mechanics*, vol. 22, pp. 215-221, 1955.
+4. ISO 10218, *Robotics: Safety requirements for industrial robots*.
+5. KKMM4833 Manufacturing Automation, project brief and lecture notes.

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safety Helmet Sorting Cell: 3D viewer</title>
+<style>
+  :root { --bg:#dfe4e8; --panel:#ffffffee; --ink:#16202a; --mute:#5b6773; --line:#cfd6dc; --accent:#d9480f; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; } body { margin:0; font:14px/1.45 "Segoe UI",system-ui,sans-serif; color:var(--ink); background:var(--bg); overflow:hidden; }
+  canvas { display:block; position:fixed; inset:0; }
+  .panel { position:absolute; background:var(--panel); border:1px solid var(--line); border-radius:6px; }
+  #info { top:16px; left:16px; padding:14px 16px; width:250px; }
+  h1 { font-size:17px; line-height:1.25; margin:0 0 10px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  td { padding:3px 0; border-top:1px solid var(--line); } td:last-child { text-align:right; }
+  #info a { display:inline-block; margin-top:10px; color:var(--accent); }
+  #bar { left:16px; right:16px; bottom:16px; padding:10px 14px; display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; }
+  button, select { font:inherit; color:inherit; background:#fff; border:1px solid var(--line); border-radius:4px; padding:6px 12px; min-height:36px; cursor:pointer; }
+  button:hover, select:hover { border-color:var(--mute); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  #play { min-width:74px; } #seek { flex:1 1 160px; accent-color:var(--accent); }
+  #time { min-width:62px; font-variant-numeric:tabular-nums; color:var(--mute); }
+  #msg { inset:0; margin:auto; width:max-content; max-width:80vw; height:max-content; padding:14px 18px; }
+  @media (max-width:640px) { #info { width:auto; right:16px; padding:10px 12px; } #info table, #info a { display:none; } h1 { margin:0; font-size:15px; } }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<section id="info" class="panel">
+  <h1>Safety Helmet Sorting Cell</h1>
+  <table id="joints"></table>
+  <a href="README.md" id="repo">Read the project report</a>
+</section>
+<div id="bar" class="panel">
+  <button id="play">Pause</button>
+  <input id="seek" type="range" min="0" value="0" step="0.1" aria-label="Animation position">
+  <span id="time"></span>
+  <label>Speed <select id="speed"><option>0.5</option><option>1</option><option selected>2</option><option>4</option></select></label>
+  <label>View <select id="view"><option value="cell">Cell</option><option value="top">Top</option><option value="front">Front</option><option value="pick">Pick point</option></select></label>
+</div>
+<div id="msg" class="panel" role="status">Loading the robot model…</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const $ = id => document.getElementById(id);
+async function main() {
+  const [scene0, bin] = await Promise.all([fetch('viewer/scene.json').then(r => r.json()), fetch('viewer/robot.bin').then(r => r.arrayBuffer())]);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true;
+  document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe4e8);
+  const cam = new THREE.PerspectiveCamera(42, 1, .02, 40); cam.up.set(0, 0, 1);
+  const ctl = new OrbitControls(cam, renderer.domElement); ctl.maxDistance = 8; ctl.minDistance = .3;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a939b, 1.9));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-1.6, -2, 4); sun.target.position.set(-.8, 0, 0); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .01;
+  scene.add(sun, sun.target);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2), new THREE.MeshLambertMaterial({ color: 0x7d8890 })); floor.position.set(-.85, .25, -.255); floor.receiveShadow = true; scene.add(floor);
+  // Vertices are stored in world coordinates at zero joint angles, so each link
+  // only needs the accumulated rotations about the joint axes in front of it.
+  const links = Array.from({ length: 7 }, () => { const g = new THREE.Group(); g.matrixAutoUpdate = false; scene.add(g); return g; });
+  let helmetGeo; const orange = new THREE.Color(0xf26b1d);
+  for (const p of scene0.parts) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin, p.off, p.nv), 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(bin, p.off + 4 * p.nv, p.ni), 1));
+    if (p.kind === 'helmet') { g.computeVertexNormals(); helmetGeo = g; continue; }
+    const c = new THREE.Color().setRGB(...p.color, THREE.SRGBColorSpace);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: p.link && p.color[0] === 1 ? orange : c, roughness: .6, flatShading: true, side: THREE.DoubleSide }));
+    m.castShadow = m.receiveShadow = true; links[p.link].add(m);
+  }
+  const mats = { '001': 0x1740d8, '110': 0xf5d000, '111': 0xffffff };
+  for (const k in mats) mats[k] = new THREE.MeshStandardMaterial({ color: mats[k], roughness: .4, side: THREE.DoubleSide });
+  const helmets = new Map();
+  const { frames, dt, axes } = scene0, end = (frames.length - 1) * dt;
+  const A = axes.map(a => ({ p: new THREE.Vector3(...a.p), z: new THREE.Vector3(...a.z) }));
+  const cells = [1, 2, 3, 4, 5, 6].map(i => { const r = $('joints').insertRow(); r.insertCell().textContent = 'Joint ' + i; return r.insertCell(); });
+  const M = new THREE.Matrix4(), R = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
+  function pose(t) {
+    const i = Math.min(Math.floor(t / dt), frames.length - 2), f = t / dt - i, [q0, h0] = frames[i], [q1, h1] = frames[i + 1];
+    M.identity();
+    A.forEach((a, k) => {
+      const q = q0[k] + (q1[k] - q0[k]) * f; cells[k].textContent = (q * 180 / Math.PI).toFixed(1) + '°';
+      M.multiply(R.makeTranslation(a.p.x, a.p.y, a.p.z)).multiply(R.makeRotationAxis(a.z, q)).multiply(R.makeTranslation(-a.p.x, -a.p.y, -a.p.z));
+      links[k + 1].matrix.copy(M); links[k + 1].matrixWorldNeedsUpdate = true;
+    });
+    helmets.forEach(m => m.visible = false);
+    for (const [id, col, x, y, z, a, b, c, d] of h0) {
+      let m = helmets.get(id); if (!m) { m = new THREE.Mesh(helmetGeo, mats[col]); m.castShadow = true; helmets.set(id, m); scene.add(m); }
+      const n = h1.find(h => h[0] === id); va.set(x, y, z); qa.set(a, b, c, d);
+      if (n) { va.lerp(vb.set(n[2], n[3], n[4]), f); qa.slerp(qb.set(n[5], n[6], n[7], n[8]), f); }
+      m.visible = true; m.quaternion.copy(qa); m.position.set(0, 0, .025).applyQuaternion(qa).add(va);
+    }
+  }
+  const views = { cell: [[.7, -2.3, 1.5], [-.75, .1, .2]], top: [[-.85, .1, 3.4], [-.85, .101, 0]], front: [[-.75, -2.7, .6], [-.75, 0, .25]], pick: [[-1.6, -.7, .9], [-.75, .1, .3]] };
+  const setView = k => { cam.position.set(...views[k][0]); ctl.target.set(...views[k][1]); ctl.update(); };
+  const resize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 64 : 42; cam.updateProjectionMatrix(); };
+  new ResizeObserver(resize).observe(document.documentElement); addEventListener('resize', resize); resize(); setView('cell');
+  let t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = performance.now();
+  const label = () => $('play').textContent = playing ? 'Pause' : 'Play'; label();
+  $('seek').max = end; $('play').onclick = () => { playing = !playing; label(); };
+  $('seek').oninput = e => { t = +e.target.value; playing = false; label(); }; $('view').onchange = e => setView(e.target.value);
+  if (location.hostname.endsWith('.github.io')) $('repo').href = `https://github.com/${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}`;
+  $('msg').remove();
+  renderer.setAnimationLoop(now => {
+    if (playing) { t = (t + Math.min(now - last, 100) / 1000 * +$('speed').value) % end; $('seek').value = t; }
+    last = now; pose(t); $('time').textContent = t.toFixed(1) + ' s'; ctl.update(); renderer.render(scene, cam);
+  });
+}
+main().catch(e => { console.error(e); $('msg').textContent = 'The 3D model could not load. Open this page through GitHub Pages or a local web server, not by double-clicking the file.'; });
+</script>
+</body>
+</html>
