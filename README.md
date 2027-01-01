@@ -337,9 +337,37 @@ The 100% success rate applies to the simulation only. Suction loss, slipping and
 
 These figures come from a separate 300 s run, logged at 20 samples per second.
 
+#### Joint angles
+
 ![Joint angles over four cycles](images/joint_angles.png)
 
+Each small graph shows one joint. The horizontal axis is time and the vertical axis is the joint angle. A dashed line marks the moment a helmet is picked, so the space between two dashed lines is one full cycle. The four cycles shown are white, white, blue and yellow.
+
+- **Flat line:** the joint is not moving, for example while the cup grips or releases a helmet.
+- **Steep line:** the joint is turning quickly.
+- **Peak or dip:** the arm has reached the pail. It then returns to the pick point, so the curve comes back to where it started.
+
+| Joint | What the graph shows |
+|---|---|
+| 1 | Turns the whole arm from the conveyor (−54°) to the white (−9°), blue (12°) or yellow pail (30°). The peak is higher for a farther pail. |
+| 2 and 3 | Work together to stretch and fold the arm, which sets its reach and height. They move most for the yellow pail. |
+| 4 | Changes by only about 8°, because the forearm hardly needs to roll. |
+| 5 | Bends the wrist so the cup keeps pointing straight down while joints 2 and 3 move. |
+| 6 | Turns the opposite way to joint 1, so the helmet keeps facing the same direction while the arm swings. |
+
+The same shapes repeat in every cycle, and the curves have no sudden jumps. This shows that the motion is smooth and repeatable. The angles are measured from the scene model's own zero position, so they cannot be compared directly with the KR16 axis ranges in section 1.
+
+#### Tool path
+
 ![Tool path from above](images/tcp_path.png)
+
+This graph is a view from above, like a map of the cell. The blue lines show where the vacuum cup travelled. The black dots mark the pick point, the three pails and the robot base.
+
+- **Three straight lines:** the cup moves in a straight line from the pick point to each pail and returns along the same line.
+- **Line length:** the horizontal distance is 0.57 m to the white pail, 0.82 m to the blue pail and 1.06 m to the yellow pail. This is why the yellow pail has the longest cycle.
+- **Lines on top of each other:** the graph contains every cycle of the run, but only three lines are visible because the arm repeats the same paths.
+
+The up and down movement at the pick point cannot be seen, because the view is from directly above.
 
 ### Discussion
 
