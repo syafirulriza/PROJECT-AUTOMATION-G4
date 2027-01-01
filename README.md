@@ -1,26 +1,6 @@
 <div align="center">
 
-<img src="images/ukm_logo.png" alt="Universiti Kebangsaan Malaysia (UKM)" width="380">
-
-<br>
-
-**Bachelor of Mechanical Engineering (Hons.)**
-
-KKMM4833 Manufacturing Automation
-
-# Automated Safety Helmet Sorting with a KUKA KR16 Robot Arm
-
-**Implementation of Robot Arm Simulation in Assembly Lines**
-
-<br>
-
-**Group members**
-
-| No. | Name | Matric number |
-|:---:|:---|:---:|
-| 1 | Muhammad Syafirul Bin Mohd Riza | A203189 |
-| 2 | Aiman Zulhakim Bin Mohamad | A202610 |
-| 3 | Ng Zhi Wei | A200684 |
+<img src="images/cover.jpg" width="100%" alt="Cover page. Universiti Kebangsaan Malaysia (UKM), Bachelor of Mechanical Engineering (Hons.), KKMM4833 Manufacturing Automation. Automated Safety Helmet Sorting with a KUKA KR16 Robot Arm: Implementation of Robot Arm Simulation in Assembly Lines. Group members: Muhammad Syafirul Bin Mohd Riza (A203189), Aiman Zulhakim Bin Mohamad (A202610), Ng Zhi Wei (A200684).">
 
 </div>
 
@@ -306,13 +286,17 @@ The scripts are already inside the scene. The copies in `simulation/scripts/` ar
 
 The cell is programmed to sort two helmets within 10 s. The scene was run twice for 300 s. A cycle is measured from one pick to the next. Helmet colours are random, so another run will have a different mix.
 
+![Results summary: 134 of 134 helmets in the correct pail, 4.2 s per helmet, 8.4 s for two helmets, about 850 helmets per hour](images/results_summary.jpg)
+
+In all the graphics below, white, blue and yellow stand for the helmet colour and its pail. Orange stands for the robot.
+
 ### Sorting success and cycle time
 
 | Destination | Helmets | Correct | Success | Average cycle |
 |---|---:|---:|---:|---:|
-| White pail | 45 | 45 | 100% | 3.9 s |
-| Blue pail | 45 | 45 | 100% | 4.1 s |
-| Yellow pail | 44 | 44 | 100% | 4.7 s |
+| ⚪ White pail | 45 | 45 | 100% | 3.9 s |
+| 🔵 Blue pail | 45 | 45 | 100% | 4.1 s |
+| 🟡 Yellow pail | 44 | 44 | 100% | 4.7 s |
 | **All** | **134** | **134** | **100%** | **4.2 s** |
 
 Cycles ranged from 3.9 s to 4.8 s. Two helmets in a row took 8.4 s on average and 9.5 s at most. Results for every helmet are in [`data/sorting_test_134.csv`](data/sorting_test_134.csv).
@@ -336,28 +320,24 @@ The belt sensor reacts only to helmets, so it ignores the robot waiting above th
 
 The highest joint speeds after start-up were compared with the KR16 limits in the URDF.
 
-| Joint | Highest speed | Limit |
-|---|---:|---:|
-| 1 | 95°/s | 156°/s |
-| 2 | 77°/s | 156°/s |
-| 3 | 119°/s | 156°/s |
-| 4 | 10°/s | 330°/s |
-| 5 | 45°/s | 330°/s |
-| 6 | 100°/s | 615°/s |
+![Highest speed of each joint as a share of its limit: joint 1 95 of 156, joint 2 77 of 156, joint 3 119 of 156, joint 4 10 of 330, joint 5 45 of 330, joint 6 100 of 615 degrees per second](images/joint_speed.png)
+
+The full grey bar is the speed limit and the orange part is the speed the joint reached. Joint 3 works the hardest, at 76% of its limit. Joint 4 hardly moves.
 
 All joints stay within their speed limits. Motor torque and suction strength at this acceleration were not checked.
 
 ### Failure and exception log
 
-| Event | Count | Notes |
-|---|---:|---|
-| Missed picks | 0 | Helmets were at most 3.8 mm off-centre |
-| Dropped or lost helmets | 0 | None fell off the belt |
-| Colour misclassifications | 0 | Colour is read directly from the object |
-| Moving arm touching the pails, conveyor or fence | 0 | Checked every 0.1 s; contact between the arm's own links was not checked |
-| Helmet passing through its pail | 134 of 134 | The programmed resting point is too low; at least 48 also passed through the floor |
+| Result | Event | Count | Notes |
+|:---:|---|---:|---|
+| ✅ | Missed picks | 0 | Helmets were at most 3.8 mm off-centre |
+| ✅ | Dropped or lost helmets | 0 | None fell off the belt |
+| ✅ | Colour misclassifications | 0 | Colour is read directly from the object |
+| ✅ | Moving arm touching the pails, conveyor or fence | 0 | Checked every 0.1 s; contact between the arm's own links was not checked |
+| ⚠️ | Helmet passing through its pail | 134 of 134 | The programmed resting point is too low; at least 48 also passed through the floor |
 
-The 100% success rate applies to the simulation only. Suction loss, slipping and camera errors are not modelled, so they could not occur in this test.
+> [!WARNING]
+> The 100% success rate applies to the simulation only. Suction loss, slipping and camera errors are not modelled, so they could not occur in this test.
 
 ### Motion in detail
 
@@ -367,7 +347,7 @@ These figures come from a separate 300 s run, logged at 20 samples per second.
 
 ![Joint angles over four cycles](images/joint_angles.png)
 
-Each small graph shows one joint. The horizontal axis is time and the vertical axis is the joint angle. A dashed line marks the moment a helmet is picked, so the space between two dashed lines is one full cycle. The four cycles shown are white, white, blue and yellow.
+Each small graph shows one joint. The horizontal axis is time and the vertical axis is the joint angle. A dashed line marks the moment a helmet is picked, so the space between two dashed lines is one full cycle. The background colour shows which helmet is being sorted: white, white, blue, then yellow. White cycles have a light grey background.
 
 - **Flat line:** the joint is not moving, for example while the cup grips or releases a helmet.
 - **Steep line:** the joint is turning quickly.
@@ -387,7 +367,7 @@ The same shapes repeat in every cycle, and the curves have no sudden jumps. This
 
 ![Tool path from above](images/tcp_path.png)
 
-This graph is a view from above, like a map of the cell. The blue lines show where the vacuum cup travelled. The black dots mark the pick point, the three pails and the robot base.
+This graph is a view from above, like a map of the cell. Each line shows where the vacuum cup travelled and has the colour of the pail it leads to. The black dot is the pick point and the orange dot is the robot base.
 
 - **Three straight lines:** the cup moves in a straight line from the pick point to each pail and returns along the same line.
 - **Line length:** the horizontal distance is 0.57 m to the white pail, 0.82 m to the blue pail and 1.06 m to the yellow pail. This is why the yellow pail has the longest cycle.
