@@ -2,6 +2,14 @@
 
 <img src="images/cover.jpg" width="100%" alt="Cover page. Universiti Kebangsaan Malaysia (UKM), Bachelor of Mechanical Engineering (Hons.), KKMM4833 Manufacturing Automation. Automated Safety Helmet Sorting with a KUKA KR16 Robot Arm: Implementation of Robot Arm Simulation in Assembly Lines. Group members: Muhammad Syafirul Bin Mohd Riza (A203189), Aiman Zulhakim Bin Mohamad (A202610), Ng Zhi Wei (A200684).">
 
+<br><br>
+
+<a href="https://syafirulriza.github.io/PROJECT-AUTOMATION-G4/"><img src="images/website_banner.jpg" width="100%" alt="Open the 3D website: watch the robot sort helmets, take the arm apart and move each joint yourself"></a>
+
+### 👉 [**CLICK HERE TO OPEN THE 3D WEBSITE**](https://syafirulriza.github.io/PROJECT-AUTOMATION-G4/)
+
+**3D animation, exploded view of the arm and manual joint control. It opens in your browser, with nothing to install.**
+
 </div>
 
 ---
@@ -9,8 +17,6 @@
 ## Overview
 
 A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colour into three pails. The cell was built and simulated in CoppeliaSim.
-
-[**Open the project website**](https://syafirulriza.github.io/PROJECT-AUTOMATION-G4/): 3D animation, exploded view of the arm and manual joint control
 
 ![Safety helmet sorting cell in CoppeliaSim](images/cell_overview.jpg)
 
@@ -118,9 +124,9 @@ The ranges come from [`robot/kr16_2.urdf`](robot/kr16_2.urdf). The rated payload
 
 ### Mechanism
 
-![KR16 with its main parts C1 to C5 and its six axes A1 to A6 labelled](images/kr16_mechanism.jpg)
+![KR16 with its main parts C1 to C5, the vacuum cup and the turning direction of its six axes A1 to A6](images/kr16_mechanism.jpg)
 
-The arm stands on a fixed base frame and has two groups of axes. The **main axes** (A1 to A3) move the tool to the right place. The **wrist axes** (A4 to A6) turn it to the right angle.
+The arm stands on a fixed base frame and has two groups of axes. The **main axes** (A1 to A3) move the tool to the right place. The **wrist axes** (A4 to A6) turn it to the right angle. The arrows in the picture show how each axis turns.
 
 | Part | Moved by | Role in this cell |
 |---|---|---|
