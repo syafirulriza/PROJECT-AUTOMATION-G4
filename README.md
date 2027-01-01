@@ -10,9 +10,10 @@ A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colo
 
 | Result from the simulation | Value |
 |---|---:|
-| Helmets placed in the correct pail | 64 of 64 (four 300 s runs) |
-| Average cycle time | 16.8 s per helmet |
-| Estimated output | about 215 helmets per hour |
+| Helmets placed in the correct pail | 134 of 134 (two 300 s runs) |
+| Average cycle time | 4.2 s per helmet (16.8 s in the first version) |
+| Time for two helmets | 8.4 s on average, 9.5 s at most |
+| Estimated output | about 850 helmets per hour |
 | Largest forward kinematics error against the simulation | 0.002 mm |
 
 ## Contents
@@ -34,7 +35,7 @@ A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colo
 |---|---|
 | [`simulation/`](simulation/) | CoppeliaSim scene (zip) and its four Lua scripts |
 | [`kinematics/`](kinematics/) | Python script for the DH, forward and inverse kinematics calculations |
-| [`data/`](data/) | 64-helmet test results, FK/IK pose errors, joint log, cycle times and scene DH table from the simulation |
+| [`data/`](data/) | Sorting test results for both versions, FK/IK pose errors, joint log, cycle times and scene DH table from the simulation |
 | [`robot/`](robot/) | KR16 URDF and STL parts |
 | [`images/`](images/), [`videos/`](videos/) | Figures and demonstration video |
 | [`index.html`](index.html), [`viewer/`](viewer/) | Project website: 3D replay of the recorded motion, exploded view and joint control |
@@ -71,7 +72,7 @@ An injection moulding machine produces helmets in white, blue and yellow. They l
 
 | Cell component | Role |
 |---|---|
-| Conveyor | Carries helmets from the moulding machine at 0.05 m/s |
+| Conveyor | Carries helmets from the moulding machine at 0.10 m/s |
 | Proximity sensor | Detects a helmet at the pick point and stops the belt |
 | KUKA KR16 with vacuum cup | Picks, carries and releases the helmet |
 | White, blue and yellow pails | One destination for each colour |
@@ -89,12 +90,12 @@ flowchart LR
     B --> C[Read colour]
     C --> D[Pick with vacuum cup]
     D --> E[Move above matching pail]
-    E --> F[Lower helmet]
-    F --> G[Return home]
+    E --> F[Release helmet into pail]
+    F --> G[Return above pick point]
     G --> A
 ```
 
-The belt restarts as soon as the picked helmet leaves the sensor, so the next helmet moves up while the robot is still working.
+The belt restarts as soon as the picked helmet leaves the sensor, so the next helmet moves up while the robot is still working. The arm leaves the pail while the released helmet is still falling.
 
 ## 3. Manufacturing process
 
@@ -235,7 +236,7 @@ python kinematics/kr16_kinematics.py
 
 ### Errors at the pick and place poses
 
-Two further simulation runs were logged at full precision. The tool pose was checked at 46 poses, 23 picks and 23 places, against the poses programmed in the scene. The table shows the largest error at each pose.
+Two further simulation runs of the first version were logged at full precision. The tool pose was checked at 46 poses, 23 picks and 23 places, against the poses programmed in the scene. The table shows the largest error at each pose.
 
 | Pose | Checks | FK position error | FK orientation error |
 |---|---:|---:|---:|
@@ -249,6 +250,7 @@ The inverse kinematics was also solved separately from CoppeliaSim, using a nume
 - These errors are smaller than the 0.002 mm in section 5 because the joint log used there is rounded to four decimal places.
 - The DH and tool frames were aligned once at the start position, then left unchanged for all 46 poses.
 - While moving, the tool trails its moving target by up to 26 mm, which is one 0.05 s simulation step. It has caught up at every pick and place.
+- The faster version uses the same pick and place poses, the same arm and the same solver.
 - The results show that the calculations agree with the simulation. They do not include the calibration error, gear play or arm bending of a real robot.
 
 ## 7. Simulation
@@ -263,8 +265,8 @@ The inverse kinematics was also solved separately from CoppeliaSim, using a nume
 
 | Script | Purpose |
 |---|---|
-| [`helmet_spawner.lua`](simulation/scripts/helmet_spawner.lua) | Creates a helmet in a random colour after every 4.5 s of belt movement |
-| [`conveyor_sensor.lua`](simulation/scripts/conveyor_sensor.lua) | Stops the belt and tells the robot which helmet has arrived |
+| [`helmet_spawner.lua`](simulation/scripts/helmet_spawner.lua) | Creates a helmet in a random colour after every 2.25 s of belt movement |
+| [`conveyor_sensor.lua`](simulation/scripts/conveyor_sensor.lua) | Stops the belt when a helmet arrives and tells the robot which helmet has arrived |
 | [`robot_controller.lua`](simulation/scripts/robot_controller.lua) | Runs the pick, colour check and place sequence |
 | [`ik_solver.lua`](simulation/scripts/ik_solver.lua) | Solves the inverse kinematics at every time step |
 
@@ -278,36 +280,63 @@ The scripts are already inside the scene. The copies in `simulation/scripts/` ar
 
 ## 8. Results
 
-The scene was run four times for 300 s each. A cycle is measured from one pick to the next. Helmet colours are random, so another run will have a different mix.
+The first version of the cell needed 16.8 s per helmet. The program was then changed to sort two helmets within 10 s. The faster scene was run twice for 300 s. A cycle is measured from one pick to the next. Helmet colours are random, so another run will have a different mix.
 
 ### Sorting success and cycle time
 
-| Destination | Helmets | Correct | Success | Average cycle |
-|---|---:|---:|---:|---:|
-| White pail | 20 | 20 | 100% | 15.7 s |
-| Blue pail | 26 | 26 | 100% | 16.9 s |
-| Yellow pail | 18 | 18 | 100% | 17.8 s |
-| **All** | **64** | **64** | **100%** | **16.8 s** |
+| Destination | Helmets | Correct | Success | Average cycle | First version |
+|---|---:|---:|---:|---:|---:|
+| White pail | 45 | 45 | 100% | 3.9 s | 15.7 s |
+| Blue pail | 45 | 45 | 100% | 4.1 s | 16.9 s |
+| Yellow pail | 44 | 44 | 100% | 4.7 s | 17.8 s |
+| **All** | **134** | **134** | **100%** | **4.2 s** | **16.8 s** |
 
-The averages use 62 cycles, because two runs ended before their last cycle finished. Cycles ranged from 15.7 s to 17.8 s. Picking a helmet and placing it took 9.4 s on average. Results for every helmet are in [`data/sorting_test_64.csv`](data/sorting_test_64.csv).
+Cycles ranged from 3.9 s to 4.8 s. Two helmets in a row took 8.4 s on average and 9.5 s at most. Results for every helmet are in [`data/sorting_test_134_fast.csv`](data/sorting_test_134_fast.csv). The earlier test of 64 helmets is in [`data/sorting_test_64.csv`](data/sorting_test_64.csv).
+
+![Average cycle time for each pail, first version and faster version](images/cycle_time.png)
+
+### What made it faster
+
+| Change | First version | Faster version |
+|---|---|---|
+| Waiting above the pail | 3.7 s while the helmet is lowered | 0.1 s, then the helmet falls while the arm returns |
+| Return position | Home position | Directly above the pick point |
+| Programmed acceleration | 1.2 m/s² | 3 m/s² |
+| Programmed speed limit per axis | 0.6 m/s | 0.9 m/s |
+| Belt speed | 0.05 m/s | 0.10 m/s, with stronger braking so it stops in the same distance |
+
+The belt sensor was also changed to react only to helmets. In the first fast trial it detected the robot's own target marker above the belt, and the arm then moved to wrong positions.
+
+### Joint speeds
+
+The highest joint speeds after start-up were compared with the KR16 limits in the URDF.
+
+| Joint | Highest speed | Limit |
+|---|---:|---:|
+| 1 | 95°/s | 156°/s |
+| 2 | 77°/s | 156°/s |
+| 3 | 119°/s | 156°/s |
+| 4 | 10°/s | 330°/s |
+| 5 | 45°/s | 330°/s |
+| 6 | 100°/s | 615°/s |
+
+All joints stay within their speed limits. Motor torque and suction strength at this acceleration were not checked.
 
 ### Failure and exception log
 
 | Event | Count | Notes |
 |---|---:|---|
-| Missed picks | 0 | Helmets were at most 4.1 mm off-centre |
+| Missed picks | 0 | Helmets were at most 3.8 mm off-centre |
 | Dropped or lost helmets | 0 | None fell off the belt |
 | Colour misclassifications | 0 | Colour is read directly from the object |
 | Moving arm touching the pails, conveyor or fence | 0 | Checked every 0.1 s; contact between the arm's own links was not checked |
-| Helmet passing through its pail | 64 of 64 | The programmed resting point is too low; at least 62 also passed through the floor |
+| Helmet passing through its pail | 134 of 134 | The programmed resting point is too low; at least 48 also passed through the floor |
 
 The 100% success rate applies to the simulation only. Suction loss, slipping and camera errors are not modelled, so they could not occur in this test.
 
 ### Motion in detail
 
-These figures come from a separate, earlier 300 s run of 16 cycles, logged at 20 samples per second.
-
-![Average time for each part of the cycle](images/cycle_time.png)
+These figures come from a separate 300 s run of the faster version, logged at 20 samples per second.
 
 ![Joint angles over four cycles](images/joint_angles.png)
 
@@ -315,10 +344,10 @@ These figures come from a separate, earlier 300 s run of 16 cycles, logged at 20
 
 ### Discussion
 
-- **Efficiency:** the belt was stopped for about 72% of the detailed run after the first pick. The robot is therefore the bottleneck, not the conveyor.
+- **Efficiency:** the belt was stopped for about 45% of the time after the first pick, compared with about 72% in the first version. The cycle is still longer for the farther pails, so the robot still sets the pace.
 - **Precision:** every helmet reached the correct pail. The 0.002 mm figure shows that the calculation agrees with the simulation. It is not the accuracy of a real robot.
-- **Production speed:** 3600 ÷ 16.77 gives about 215 helmets per hour. Tool speed is limited to 0.6 m/s in the program and reached 0.53 m/s.
-- **Possible improvement:** the arm waits 3.7 s above the pail while each helmet is lowered. Moving away immediately after release could cut the cycle to about 13.1 s, or roughly 275 helmets per hour. This is an estimate and has not been simulated.
+- **Production speed:** 3600 ÷ 4.23 gives about 850 helmets per hour, compared with about 215 before. The tool reached 1.1 m/s.
+- **Possible improvement:** the joints still have spare speed, but a real cell would first need a check of suction strength and motor load at this pace. The pails also fill faster, at about 5 helmets per minute each, so they must be changed more often.
 
 ## 9. Advantages, disadvantages and other issues
 
@@ -342,7 +371,7 @@ These figures come from a separate, earlier 300 s run of 16 cycles, logged at 20
 
 ## 10. Conclusion
 
-The project shows a KUKA KR16 sorting safety helmets by colour in a simulated production cell. All 64 helmets in the test were sorted correctly, at an average of 16.8 s each. The DH model matched the simulated tool position, and the inverse kinematics recovered the original joint angles. The results also show where to improve next: the robot limits the output, and releasing the helmet without waiting would save the most time. Suction, vision and joint limits should be added before using the results to plan a real cell.
+The project shows a KUKA KR16 sorting safety helmets by colour in a simulated production cell. All 134 helmets in the final test were sorted correctly, at an average of 4.2 s each, about four times faster than the first version. The DH model matched the simulated tool position, and the inverse kinematics recovered the original joint angles. Most of the time was saved by stronger acceleration and by not waiting above the pail. Suction, vision and joint limits should be added before using the results to plan a real cell.
 
 ---
 

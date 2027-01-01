@@ -81,11 +81,11 @@ footer{background:var(--deep);color:var(--pale);padding:28px max(5vw,18px);font-
         <button role="tab" id="tab-drive" aria-controls="pane-drive" aria-selected="false" tabindex="-1">Drive the arm</button>
       </div>
       <section class="pane" id="pane-watch" role="tabpanel" aria-labelledby="tab-watch">
-        <p>Motion recorded from the CoppeliaSim simulation: four helmets, one after another.</p>
+        <p>Motion recorded from the CoppeliaSim simulation: six helmets, one after another.</p>
         <div class="now"><i class="dot" id="dot"></i><span id="phase"></span></div>
-        <div><div id="track" aria-hidden="true"></div><input id="seek" type="range" min="0" step="0.1" value="0" aria-label="Position in the recording"></div>
+        <div><div id="track" aria-hidden="true"></div><input id="seek" type="range" min="0" step="0.05" value="0" aria-label="Position in the recording"></div>
         <div class="row"><button class="btn main" id="play">Pause</button>
-          <select class="btn" id="speed" aria-label="Playback speed"><option value="0.5">0.5× speed</option><option value="1">1× speed</option><option value="2" selected>2× speed</option><option value="4">4× speed</option></select>
+          <select class="btn" id="speed" aria-label="Playback speed"><option value="0.5">0.5× speed</option><option value="1" selected>1× speed</option><option value="2">2× speed</option><option value="4">4× speed</option></select>
           <select class="btn" id="cams" aria-label="Camera"><option value="cell">Whole cell</option><option value="top">From above</option><option value="front">Front</option><option value="pick">Pick point</option><option value="ride">Follow the cup</option></select>
           <button class="btn" id="path" aria-pressed="false">Tool path</button></div>
         <dl class="nums" id="angles"></dl>
@@ -115,18 +115,18 @@ footer{background:var(--deep);color:var(--pale);padding:28px max(5vw,18px);font-
 <main class="light">
 <section class="band" id="results"><div class="wrap">
   <h2>Every helmet reached the right pail</h2>
-  <p>The simulation was run four times for 300 seconds each. Helmet colours were random.</p>
-  <div class="big"><div><b>64 / 64</b><span>helmets sorted correctly</span></div><div><b>16.8 s</b><span>average time per helmet</span></div><div><b>215</b><span>helmets per hour, estimated</span></div></div>
+  <p>The faster program was run twice for 300 seconds each. Helmet colours were random. The first version of the cell needed 16.8 s per helmet.</p>
+  <div class="big"><div><b>134 / 134</b><span>helmets sorted correctly</span></div><div><b>4.2 s</b><span>average time per helmet</span></div><div><b>850</b><span>helmets per hour, estimated</span></div></div>
   <div class="two">
     <div><h3>The farther the pail, the longer the cycle</h3><div class="bars" id="bars"></div></div>
     <div><h3>What the 100% does not prove</h3>
-      <ul class="plain"><li>The program attaches the helmet to the cup, so suction loss and slipping cannot happen.</li><li>Colour is read directly from the object, with no camera or lighting errors.</li><li>All 64 helmets passed through their pail when lowered. The programmed resting point is too low and needs correcting.</li></ul></div>
+      <ul class="plain"><li>The program attaches the helmet to the cup, so suction loss and slipping cannot happen.</li><li>Colour is read directly from the object, with no camera or lighting errors.</li><li>All 134 helmets passed through their pail while falling. The programmed resting point is too low and needs correcting.</li></ul></div>
   </div>
 </div></section>
 
 <section class="band teal" id="cycle"><div class="wrap">
   <h2>One cycle, four moves</h2>
-  <p>The belt stops for each pick and restarts as soon as the helmet leaves the sensor. The robot sets the pace, not the conveyor.</p>
+  <p>The belt stops for each pick and restarts as soon as the helmet leaves the sensor. Two helmets take 8.4 s on average and never more than 9.5 s.</p>
   <ol class="steps" id="steps"></ol>
 </div></section>
 
@@ -159,8 +159,8 @@ const $=id=>document.getElementById(id), still=matchMedia('(prefers-reduced-moti
 const HEX={white:'#ffffff',blue:'#1f4be0',yellow:'#f5d000'}, V=(...a)=>new THREE.Vector3(...a);
 // ---------- content
 const REPO='https://github.com/syafirulriza/PROJECT-AUTOMATION-G4/';
-// pick, release, placed, next pick: simulation seconds from data/cycles.csv, cycles 2 to 5
-const CYC=[['white',48.5,53.7,57.4,64.25],['white',64.25,69.45,73.15,80],['blue',80,85.75,89.45,96.95],['yellow',96.95,103.1,106.8,114.75]];
+// pick, release, placed, next pick: simulation seconds from data/cycles.csv
+const CYC=[['yellow',28.15,30.45,32.4,32.8],['white',32.8,34.55,36.5,36.75],['white',36.75,38.5,40.45,40.7],['blue',40.7,42.75,44.7,44.85],['yellow',44.85,47.2,49.2,49.6],['yellow',49.6,51.95,53.9,54.35]];
 // parts: mesh numbers in scene.json; shift: extra movement when exploded
 const PARTS=[
  {n:'Base',m:[0],s:[0,0,0],d:'Bolted to the floor. It carries the whole arm and stays still.'},
@@ -177,12 +177,12 @@ const PARTS=[
 // movement of each link away from the one before it, metres
 const GAP=[[0,0,.2],[-.17,0,.12],[.17,0,.17],[0,-.17,-.03],[0,-.15,-.026],[0,-.11,-.052]];
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
-for(const [c,s,n] of [['White',15.7,20],['Blue',16.9,26],['Yellow',17.8,18]]){const b=el('div',{},el('span',{textContent:s+' s'}),el('span',{textContent:n+' of '+n}));b.style.cssText=`width:${s/17.8*100}%;background:${HEX[c.toLowerCase()]};color:${c==='Blue'?'#fff':'#10282b'};${c==='White'?'box-shadow:inset 0 0 0 2px #8ba3a5':''}`;$('bars').append(el('div',{className:'bar'},el('span',{textContent:c+' pail'}),b))}
-for(const [h,p,img,t] of [['Pick','A sensor stops the belt. The cup comes down and takes the helmet.','images/pick.jpg',63],['Carry','The arm lifts clear of the conveyor and moves above the matching pail.','images/top_view.jpg',80.2],['Lower','The arm waits above the rim for 3.7 s while the helmet goes down.','images/place.jpg',103.1],['Return','The arm goes home. The next helmet is already in position.','images/front_view.jpg',106.8]]){
+for(const [c,s,n] of [['White',3.9,45],['Blue',4.1,45],['Yellow',4.7,44]]){const b=el('div',{},el('span',{textContent:s+' s'}),el('span',{textContent:n+' of '+n}));b.style.cssText=`width:${s/4.7*100}%;background:${HEX[c.toLowerCase()]};color:${c==='Blue'?'#fff':'#10282b'};${c==='White'?'box-shadow:inset 0 0 0 2px #8ba3a5':''}`;$('bars').append(el('div',{className:'bar'},el('span',{textContent:c+' pail'}),b))}
+for(const [h,p,img,t] of [['Pick','A sensor stops the belt. The cup comes down and takes the helmet.','images/pick.jpg',32.30],['Carry','The arm lifts clear of the conveyor and moves above the matching pail.','images/top_view.jpg',40.80],['Release','The cup lets go above the rim and the helmet falls into the pail.','images/place.jpg',30.35],['Return','The arm goes straight back while the helmet is still falling. The next helmet is already on its way.','images/front_view.jpg',30.55]]){
   $('steps').append(el('li',{},el('img',{src:img,alt:'',loading:'lazy'}),el('h3',{textContent:h}),el('p',{textContent:p}),el('button',{className:'btn',textContent:'Show in 3D',ariaLabel:'Show in 3D: '+h,onclick:()=>jump(t)})))}
 for(const [a,d,lo,hi] of [['A1','Turns the arm about the base',-185,185],['A2','Swings the lower arm',-155,35],['A3','Swings the upper arm',-130,154],['A4','Rolls the forearm',-350,350],['A5','Bends the wrist',-130,130],['A6','Turns the flange',-350,350]]){
   const i=el('i');i.style.cssText=`left:${(lo+350)/7}%;width:${(hi-lo)/7}%`;$('axes').append(el('div',{className:'axis'},el('b',{textContent:a}),el('div',{},el('small',{textContent:d}),el('div',{className:'rng'},i)),el('output',{textContent:lo===-hi?`±${hi}°`:`−${-lo}° to +${hi}°`})))}
-for(const [n,d,u] of [['CoppeliaSim scene','zip, 8.5 MB','simulation/Helmet_Sorting_KR16.zip'],['Kinematics script','Python','blob/main/kinematics/kr16_kinematics.py'],['Robot and conveyor scripts','Lua','tree/main/simulation/scripts'],['64-helmet test results','CSV','data/sorting_test_64.csv'],['Robot model','URDF and STL','tree/main/robot'],['Full report','on GitHub','#readme']]) $('dl').append(el('li',{},el('a',{href:/^(blob|tree|#)/.test(u)?REPO+u:u},n,el('span',{textContent:d}))));
+for(const [n,d,u] of [['CoppeliaSim scene','zip, 8.5 MB','simulation/Helmet_Sorting_KR16.zip'],['Kinematics script','Python','blob/main/kinematics/kr16_kinematics.py'],['Robot and conveyor scripts','Lua','tree/main/simulation/scripts'],['134-helmet test results','CSV','data/sorting_test_134_fast.csv'],['Robot model','URDF and STL','tree/main/robot'],['Full report','on GitHub','#readme']]) $('dl').append(el('li',{},el('a',{href:/^(blob|tree|#)/.test(u)?REPO+u:u},n,el('span',{textContent:d}))));
 
 let jump=()=>{};
 async function load(){
@@ -209,7 +209,7 @@ function shade(pos,idx){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));return g}
 
 async function main(){
-  const [data,bin]=await load(), {frames,dt,axes,t0}=data, end=+((frames.length-1)*dt).toFixed(1), box=$('view');
+  const [data,bin]=await load(), {frames,dt,axes,t0}=data, end=+((frames.length-1)*dt).toFixed(2), box=$('view');
   const gl=new THREE.WebGLRenderer({antialias:true,alpha:true});gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.05;
   box.prepend(gl.domElement);gl.domElement.setAttribute('role','img');gl.domElement.setAttribute('aria-label','3D model of the robot arm and sorting cell');
   const scene=new THREE.Scene(),pm=new THREE.PMREMGenerator(gl);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
@@ -242,7 +242,7 @@ async function main(){
   const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(frames.filter((_,i)=>i%2===0).map(f=>TIP.clone().applyMatrix4(solve(f[0],0)))),1300,.0035,6),new THREE.MeshBasicMaterial({color:0xfff2a8}));tube.visible=false;scene.add(tube);
 
   // ---------- state
-  let mode='watch',t=0,playing=!still,speed=2,q=sample(0)[2],from=q,w=1,e=0,eGoal=0,sel=-1,drive=q.slice(),last=performance.now(),seen=true,fly=null,view='cell',zoom=1;
+  let mode='watch',t=0,playing=!still,speed=1,q=sample(0)[2],from=q,w=1,e=0,eGoal=0,sel=-1,drive=q.slice(),last=performance.now(),seen=true,fly=null,view='cell',zoom=1;
   const VIEWS={cell:[[.95,-2.55,1.75],[-.72,.1,.2]],top:[[-.8,.05,3.7],[-.8,.09,0]],front:[[-.75,-3.1,.75],[-.75,0,.25]],pick:[[-1.55,-.95,.95],[-.72,.12,.3]],ride:[[0,0,0],[0,0,0]],parts:[[2.35,-1.75,1.25],[-.33,.08,.62]],drive:[[.75,-1.9,1.35],[-.5,.05,.3]]};
   const fit=()=>Math.max(1,(mode==='parts'?.92:1.08)/cam.aspect);
   function goto(k,instant){view=k;zoom=1;if(k==='ride')return;const [p,c]=VIEWS[k].map(a=>V(...a));p.sub(c).multiplyScalar(fit()).add(c);
@@ -264,8 +264,8 @@ async function main(){
   jump=x=>{setMode('watch');t=Math.min(Math.max(x-t0,0),end);$('seek').value=t;playing=true;label();$('top').scrollIntoView()};
   for(const [c,a,b,,d] of CYC)for(const [x,o] of [[b-a,1],[d-b,.35]]){const i=el('i');i.style.cssText=`flex:${x} 0 0;background:${HEX[c]};opacity:${o}`;$('track').append(i)}
   const cells=axes.map((_,i)=>{const d=el('dd');$('angles').append(el('div',{},el('dt',{textContent:'Joint '+(i+1)}),d));return d});
-  function caption(){const s=t+t0,c=CYC.find(c=>s<c[4])||CYC[3],k=s<c[2]?0:s<c[3]?1:2,nx=CYC[CYC.indexOf(c)+1];
-    const x=[`Carrying a ${c[0]} helmet`,`Lowering it into the ${c[0]} pail`,'Returning to pick the next helmet'][k];if($('phase').textContent!==x)$('phase').textContent=x;$('dot').style.background=HEX[k===2&&nx?nx[0]:c[0]]}
+  function caption(){const s=t+t0,c=CYC.find(c=>s<c[4])||CYC.at(-1),k=s<c[2]?0:1;
+    const x=[`Carrying a ${c[0]} helmet`,`Returning while it falls into the ${c[0]} pail`][k];if($('phase').textContent!==x)$('phase').textContent=x;$('dot').style.background=HEX[c[0]]}
   // parts
   $('amount').oninput=ev=>{eGoal=e=ev.target.value/100};
   const tags=PARTS.map((p,i)=>{const mk=()=>[el('span',{className:'n',textContent:i+1}),el('span',{textContent:p.n})];
@@ -289,7 +289,7 @@ async function main(){
   const sl=LIM.map((m,i)=>{const r=el('input',{type:'range',min:-m,max:m,step:.5,id:'j'+(i+1)}),o=el('output');r.oninput=()=>{drive[i]=r.value/deg;w=1;showDrive()};$('sliders').append(el('div',{className:'joint'},el('label',{htmlFor:r.id,textContent:'Joint '+(i+1)}),r,o));return {r,o}});
   const cup=['X','Y','Height'].map(n=>{const d=el('dd');$('cup').append(el('div',{},el('dt',{textContent:n}),d));return d});
   function showDrive(){sl.forEach((s,i)=>{const v=drive[i]*deg;s.r.value=v;s.o.textContent=v.toFixed(1)+'°'})}
-  for(const [n,s] of [['Pick point',48.5],['White pail',53.6],['Blue pail',85.6],['Yellow pail',103]])$('presets').append(el('button',{className:'btn',textContent:n,onclick:()=>{from=q.slice();w=still?1:0;drive=sample(s-t0)[2];showDrive()}}));
+  for(const [n,s] of [['Pick point',28.15],['White pail',34.55],['Blue pail',42.75],['Yellow pail',30.45]])$('presets').append(el('button',{className:'btn',textContent:n,onclick:()=>{from=q.slice();w=still?1:0;drive=sample(s-t0)[2];showDrive()}}));
   $('goparts').onclick=()=>{setMode('parts');$('top').scrollIntoView()};select(-1);
 
   const size=()=>{const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;const a=cam.aspect;gl.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();if(Math.abs(a-cam.aspect)>.02)goto(mode==='watch'?(view==='ride'?'cell':view):mode,true)};
