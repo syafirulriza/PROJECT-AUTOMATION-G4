@@ -1,6 +1,32 @@
+<div align="center">
+
+<img src="images/ukm_logo.png" alt="Universiti Kebangsaan Malaysia (UKM)" width="380">
+
+<br>
+
+**Bachelor of Mechanical Engineering (Hons.)**
+
+KKMM4833 Manufacturing Automation
+
 # Automated Safety Helmet Sorting with a KUKA KR16 Robot Arm
 
-**KKMM4833 Manufacturing Automation: Implementation of Robot Arm Simulation in Assembly Lines**
+**Implementation of Robot Arm Simulation in Assembly Lines**
+
+<br>
+
+**Group members**
+
+| No. | Name | Matric number |
+|:---:|:---|:---:|
+| 1 | Muhammad Syafirul Bin Mohd Riza | A203189 |
+| 2 | Aiman Zulhakim Bin Mohamad | A202610 |
+| 3 | Ng Zhi Wei | A200684 |
+
+</div>
+
+---
+
+## Overview
 
 A six-axis KUKA KR16 picks safety helmets from a conveyor and sorts them by colour into three pails. The cell was built and simulated in CoppeliaSim.
 
@@ -412,6 +438,7 @@ Claude AI was used to help analyse the simulation data, check the kinematics cal
 - `kr16_2.urdf`: generated from the `kr16_2` xacro files of the ROS-Industrial KUKA packages.
 - Helmet mesh: "safety-helmet type viking 2020", downloaded model.
 - Conveyor, vacuum cup and supervisor figure: CoppeliaSim model library.
+- UKM logo: property of Universiti Kebangsaan Malaysia, used here to identify the university. Image from [Wikipedia](https://en.wikipedia.org/wiki/File:Universiti_Kebangsaan_Malaysia_Full_Logo.png).
 
 KUKA is a trademark of its owner. This is a student project and is not affiliated with KUKA.
 
