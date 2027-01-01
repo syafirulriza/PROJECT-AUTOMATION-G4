@@ -21,7 +21,7 @@ function coroutineMain()
         {1, 1, 1}  -- White
     }
     math.randomseed(sim.getSystemTime() * 1000)
-    local spawnInterval = 4.5
+    local spawnInterval = 2.25
     local movingTimer = spawnInterval
     while true do
         local beltStopped = (sim.getInt32Signal('objectDetected') == 1)
