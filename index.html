@@ -115,7 +115,7 @@ footer{background:var(--deep);color:var(--pale);padding:28px max(5vw,18px);font-
 <main class="light">
 <section class="band" id="results"><div class="wrap">
   <h2>Every helmet reached the right pail</h2>
-  <p>The faster program was run twice for 300 seconds each. Helmet colours were random. The first version of the cell needed 16.8 s per helmet.</p>
+  <p>The simulation was run twice for 300 seconds each. Helmet colours were random.</p>
   <div class="big"><div><b>134 / 134</b><span>helmets sorted correctly</span></div><div><b>4.2 s</b><span>average time per helmet</span></div><div><b>850</b><span>helmets per hour, estimated</span></div></div>
   <div class="two">
     <div><h3>The farther the pail, the longer the cycle</h3><div class="bars" id="bars"></div></div>
@@ -132,7 +132,7 @@ footer{background:var(--deep);color:var(--pale);padding:28px max(5vw,18px);font-
 
 <section class="band"><div class="wrap two" style="align-items:center">
   <video controls preload="none" poster="images/cell_overview.jpg" src="videos/helmet_sorting_demo.mp4" style="width:100%;border-radius:6px"></video>
-  <div><h2>The original simulation</h2><p>This is the cell as built in CoppeliaSim, with its moulding machine, safety fence, signal tower and warning signs. The 3D model on this page replays the joint angles logged from that scene.</p></div>
+  <div><h2>The CoppeliaSim simulation</h2><p>This is the cell as built in CoppeliaSim, with its moulding machine, safety fence, signal tower and warning signs. The 3D model on this page replays the joint angles logged from that scene.</p></div>
 </div></section>
 
 <section class="band teal" id="robot"><div class="wrap two">
@@ -182,7 +182,7 @@ for(const [h,p,img,t] of [['Pick','A sensor stops the belt. The cup comes down a
   $('steps').append(el('li',{},el('img',{src:img,alt:'',loading:'lazy'}),el('h3',{textContent:h}),el('p',{textContent:p}),el('button',{className:'btn',textContent:'Show in 3D',ariaLabel:'Show in 3D: '+h,onclick:()=>jump(t)})))}
 for(const [a,d,lo,hi] of [['A1','Turns the arm about the base',-185,185],['A2','Swings the lower arm',-155,35],['A3','Swings the upper arm',-130,154],['A4','Rolls the forearm',-350,350],['A5','Bends the wrist',-130,130],['A6','Turns the flange',-350,350]]){
   const i=el('i');i.style.cssText=`left:${(lo+350)/7}%;width:${(hi-lo)/7}%`;$('axes').append(el('div',{className:'axis'},el('b',{textContent:a}),el('div',{},el('small',{textContent:d}),el('div',{className:'rng'},i)),el('output',{textContent:lo===-hi?`±${hi}°`:`−${-lo}° to +${hi}°`})))}
-for(const [n,d,u] of [['CoppeliaSim scene','zip, 8.5 MB','simulation/Helmet_Sorting_KR16.zip'],['Kinematics script','Python','blob/main/kinematics/kr16_kinematics.py'],['Robot and conveyor scripts','Lua','tree/main/simulation/scripts'],['134-helmet test results','CSV','data/sorting_test_134_fast.csv'],['Robot model','URDF and STL','tree/main/robot'],['Full report','on GitHub','#readme']]) $('dl').append(el('li',{},el('a',{href:/^(blob|tree|#)/.test(u)?REPO+u:u},n,el('span',{textContent:d}))));
+for(const [n,d,u] of [['CoppeliaSim scene','zip, 8.5 MB','simulation/Helmet_Sorting_KR16.zip'],['Kinematics script','Python','blob/main/kinematics/kr16_kinematics.py'],['Robot and conveyor scripts','Lua','tree/main/simulation/scripts'],['134-helmet test results','CSV','data/sorting_test_134.csv'],['Robot model','URDF and STL','tree/main/robot'],['Full report','on GitHub','#readme']]) $('dl').append(el('li',{},el('a',{href:/^(blob|tree|#)/.test(u)?REPO+u:u},n,el('span',{textContent:d}))));
 
 let jump=()=>{};
 async function load(){
